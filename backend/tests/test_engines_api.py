@@ -222,3 +222,53 @@ def test_engine_info_reports_stored_ssh_password_without_echoing_it():
     info = EngineInfo.model_validate(record)
     assert info.has_ssh_password is True
     assert "top-secret" not in info.model_dump_json()
+
+def test_scoped_refresh_only_probes_that_machine(client, monkeypatch):
+    """展开一台机器时只探测这台机器。
+
+    整表刷新会顺带探测所有机器，其中一台失联就够让「展开」等上几秒；
+    带 engine_id 的 refresh 只应该访问它自己。
+    """
+    resolver = get_transport_resolver()
+    remote = FakeTransport(endpoint="192.168.114.130:12345", devices=[], tree={})
+    resolver._remote_override = lambda _host, _port: remote
+
+    engine = client.post(
+        "/api/v1/engines",
+        json={"name": "另一台", "host": "192.168.114.130", "port": 12345, "kind": "remote"},
+    ).json()["data"]
+
+    probed = {"local": 0, "remote": 0}
+
+    local_transport = client.transport
+    local_list = local_transport.list_devices
+    remote_list = remote.list_devices
+
+    async def count_local():
+        probed["local"] += 1
+        return await local_list()
+
+    async def count_remote():
+        probed["remote"] += 1
+        return await remote_list()
+
+    monkeypatch.setattr(local_transport, "list_devices", count_local)
+    monkeypatch.setattr(remote, "list_devices", count_remote)
+
+    response = client.get(
+        "/api/v1/devices",
+        params={
+            "page": 1,
+            "page_size": 200,
+            "engine_id": engine["id"],
+            "refresh": "true",
+        },
+    )
+    assert response.status_code == 200
+    assert probed == {"local": 0, "remote": 1}
+
+    # 不带 engine_id 的刷新仍然是全量：所有机器都会被探测一次。
+    probed["local"] = probed["remote"] = 0
+    response = client.get("/api/v1/devices", params={"refresh": "true"})
+    assert response.status_code == 200
+    assert probed == {"local": 1, "remote": 1}

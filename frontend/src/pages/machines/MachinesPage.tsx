@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -33,6 +33,7 @@ import {
   PlusOutlined,
   ReloadOutlined,
   SafetyOutlined,
+  SyncOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -106,24 +107,42 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
   const [aliasValue, setAliasValue] = useState("");
   const [connectOpen, setConnectOpen] = useState(false);
   const [connectForm] = Form.useForm();
-  const hasSyncedRef = useRef(false);
+  const syncStartedRef = useRef(false);
+  const [syncing, setSyncing] = useState(false);
 
+  // 首屏只读注册表里的既有结果：面板一展开就有内容。
   const devicesQuery = useQuery({
     queryKey: ["devices", "engine", engine.id],
-    queryFn: () => {
-      // The machines page never discovers devices by itself, so the first
-      // expand re-syncs the registry; later polls use the cheap path.
-      const refresh = !hasSyncedRef.current;
-      hasSyncedRef.current = true;
-      return getDevicePage({
+    queryFn: () =>
+      getDevicePage({ page: 1, pageSize: 200, engineId: engine.id }),
+    refetchInterval: 5000,
+  });
+
+  // 发现这台机器的设备放到后台：旧实现让首屏请求带上 refresh=true，面板要等
+  // 探测结束才有内容（失联的机器一次就要几秒），所以点开一行会转很久。
+  const runSync = useCallback(async () => {
+    setSyncing(true);
+    try {
+      const page = await getDevicePage({
         page: 1,
         pageSize: 200,
         engineId: engine.id,
-        refresh,
+        refresh: true,
       });
-    },
-    refetchInterval: 5000,
-  });
+      queryClient.setQueryData(["devices", "engine", engine.id], page);
+      void queryClient.invalidateQueries({ queryKey: ["engines"] });
+    } catch {
+      // 探测失败的结果已经写回机器行的状态列，这里不重复打扰用户。
+    } finally {
+      setSyncing(false);
+    }
+  }, [engine.id, queryClient]);
+
+  useEffect(() => {
+    if (syncStartedRef.current) return;
+    syncStartedRef.current = true;
+    void runSync();
+  }, [runSync]);
 
   const devices = devicesQuery.data?.items ?? [];
   const total = devicesQuery.data?.total ?? 0;
@@ -348,6 +367,11 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
             </div>
           </div>
           <Tag color={total > 0 ? "blue" : undefined}>{total} 台</Tag>
+          {syncing ? (
+            <Tag icon={<SyncOutlined spin />} color="processing">
+              同步中
+            </Tag>
+          ) : null}
           {total > devices.length ? (
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               仅显示前 {devices.length} 台
@@ -368,8 +392,8 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
           <Button
             size="small"
             icon={<ReloadOutlined />}
-            loading={devicesQuery.isFetching}
-            onClick={() => devicesQuery.refetch()}
+            loading={syncing}
+            onClick={() => void runSync()}
           >
             刷新
           </Button>

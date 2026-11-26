@@ -204,7 +204,7 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 
 ### `GET /api/v1/devices?refresh={true|false}&page={n}&page_size={n}&keyword={kw}&sort_by={field}&sort_order={asc|desc}&engine_id={id}`
 
-- `refresh=true`：先从本机与所有远程机器同步一次设备清单，再返回。
+- `refresh=true`：先同步一次设备清单，再返回；不带 `engine_id` 时同步本机与所有远程机器，*带* `engine_id` 时**只同步这台机器**（展开某台机器时不必等其它机器，失联的机器也不会拖慢它）。
 - `refresh=false`（默认）：直接返回注册表中的已知设备。
 - `page`：页码（从 1 开始）。**传入时分页返回**，未传入时保持旧版全量数组。
 - `page_size`：每页条数，默认 20，最大 200。

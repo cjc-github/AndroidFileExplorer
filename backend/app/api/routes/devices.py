@@ -118,11 +118,14 @@ async def _local_engine_id(db: AsyncSession) -> int | None:
     return result.scalar_one_or_none()
 
 
-async def run_auto_root(db: AsyncSession, resolver: TransportResolver) -> int:
+async def run_auto_root(
+    db: AsyncSession, resolver: TransportResolver, engine_id: int | None = None
+) -> int:
     """Try to root every online device that is not rooted yet.
 
     Enabled by the ``auto_root`` platform setting; a production device simply
-    logs a refusal instead of turning into an error.
+    logs a refusal instead of turning into an error. ``engine_id`` limits the
+    attempt to one machine's devices.
     """
     settings_info: SettingsInfo = await SettingsService(db).read()
     if not settings_info.auto_root:
@@ -133,7 +136,9 @@ async def run_auto_root(db: AsyncSession, resolver: TransportResolver) -> int:
     targets = [
         device
         for device in devices
-        if device.status == DeviceState.ONLINE.value and not device.is_rooted
+        if device.status == DeviceState.ONLINE.value
+        and not device.is_rooted
+        and (engine_id is None or device.engine_id == engine_id)
     ]
     if not targets:
         return 0
@@ -196,6 +201,30 @@ async def _sync_all_machines(
 
     await asyncio.gather(*tasks, return_exceptions=True)
     await run_auto_root(db, resolver)
+
+
+async def _sync_engine(
+    db: AsyncSession, resolver: TransportResolver, engine_id: int
+) -> None:
+    """Refresh the registry from one machine only.
+
+    A full ``_sync_all_machines`` on every expand made a panel that shows one
+    machine wait for every other machine as well: one dead SSH entry was enough
+    to keep the panel spinning for seconds. The cost should be proportional to
+    what the caller asked about.
+    """
+    registry = DeviceRegistry(db)
+    engine = await registry.get_engine(engine_id)
+    if engine is None:
+        return
+    transport = (
+        resolver.local if engine.kind == "local" else resolver.for_engine(engine.id)
+    )
+    try:
+        await registry.sync_transport(transport, engine.id)
+    except Exception as exc:  # noqa: BLE001 - the list call must still answer
+        logger.warning(f"sync failed for engine {engine_id}: {exc}")
+    await db.commit()
 
 
 DeviceListData = Union[list[DeviceInfo], DevicePage]
@@ -272,7 +301,11 @@ async def list_devices(
     """
     registry = DeviceRegistry(db)
     if refresh:
-        await _sync_all_machines(db, resolver)
+        if engine_id is not None:
+            await _sync_engine(db, resolver, engine_id)
+            await run_auto_root(db, resolver, engine_id=engine_id)
+        else:
+            await _sync_all_machines(db, resolver)
 
     if page is not None:
         records, total = await registry.list_devices_page(
