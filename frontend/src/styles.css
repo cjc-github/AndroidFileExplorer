@@ -43,6 +43,37 @@ body::-webkit-scrollbar {
   display: none;
 }
 
+/* 例外：表格的滚动容器在窄屏必须横向滚动（列被挤出卡片视野）。滚动条一起被
+   藏掉后，右侧的「操作」列看起来就像被裁掉了，而且没法发现还能滚。这里只给
+   表格恢复一条细的横向滚动条：内容不溢出时不会出现，纵向滚动条仍然隐藏。 */
+.ant-table-body,
+.ant-table-content {
+  scrollbar-width: thin;
+}
+
+.ant-table-body::-webkit-scrollbar,
+.ant-table-content::-webkit-scrollbar {
+  width: 0;
+  height: 8px;
+  display: block;
+}
+
+.ant-table-body::-webkit-scrollbar-thumb,
+.ant-table-content::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.22);
+}
+
+.ant-table-body::-webkit-scrollbar-thumb:hover,
+.ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: rgba(15, 23, 42, 0.36);
+}
+
+.ant-table-body::-webkit-scrollbar-track,
+.ant-table-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
 body {
   background: #f5f5f5;
   overflow-y: hidden;

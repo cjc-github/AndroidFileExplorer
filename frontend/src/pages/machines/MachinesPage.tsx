@@ -78,6 +78,25 @@ const engineStatusColor: Record<string, string> = {
   unknown: "warning",
 };
 
+/**
+ * 表格的 scroll.x 用 "max-content" 时，宽度会被内容反向撑开：机器行展开后，
+ * 里面那张设备表的固有宽度会把主表推到比卡片更宽，右侧「操作」列被裁掉，
+ * 而全局又隐藏了滚动条，于是看起来界面一直往右伸出去。
+ *
+ * 按各列固定宽度求和给出最小宽度：rc-table 收到数字后改用固定布局，
+ * 宽屏时铺满卡片、窄屏时在表格内部横向滚动，内容不再影响表的宽度。
+ */
+function columnsMinWidth(
+  columns: readonly { width?: string | number }[],
+  extra = 0,
+): number {
+  return columns.reduce(
+    (sum, column) =>
+      sum + (typeof column.width === "number" ? column.width : 0),
+    extra,
+  );
+}
+
 /** Devices attributed to one machine, shown inside an expanded machine row. */
 function MachineDevicesPanel({ engine }: { engine: Engine }) {
   const { message } = App.useApp();
@@ -379,7 +398,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
         columns={columns}
         loading={devicesQuery.isPending}
         pagination={false}
-        scroll={{ x: "max-content" }}
+        scroll={{ x: columnsMinWidth(columns ?? []) }}
         locale={{
           emptyText: (
             <Empty
@@ -781,7 +800,7 @@ export function MachinesPage() {
           columns={columns}
           loading={enginesQuery.isPending}
           sticky
-          scroll={{ x: "max-content", y: height }}
+          scroll={{ x: columnsMinWidth(columns ?? [], 52), y: height }}
           pagination={false}
           expandable={{
             expandedRowKeys,
