@@ -6,6 +6,7 @@ import {
   Card,
   Form,
   InputNumber,
+  Select,
   Space,
   Switch,
   Tag,
@@ -16,10 +17,13 @@ import { ReloadOutlined } from "@ant-design/icons";
 import { getSettings, updateSettings } from "@/api";
 import { extractErrorMessage } from "@/api/request";
 import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
+import { THEMES, type ThemeKey } from "@/theme/themes";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 export function SettingsPage() {
   const { message } = App.useApp();
   const queryClient = useQueryClient();
+  const { themeKey, theme, setThemeKey } = useAppTheme();
 
   const settingsQuery = useQuery({
     queryKey: ["settings"],
@@ -106,13 +110,34 @@ export function SettingsPage() {
         ) : null}
       </Card>
 
-      <Card
-        title="界面风格"
-        extra={<Tag color="blue">静态预览</Tag>}
-      >
+      <Card title="界面风格" extra={<Tag color="blue">立即生效</Tag>}>
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          四套界面方案用同一份业务数据做的对照稿，可在这里直接打开对比；
-          选定后再决定要不要把对应风格落到当前界面。
+          选择整套界面的配色。选择只记在当前浏览器（localStorage），不写入后端设置。
+        </Typography.Paragraph>
+        <Space direction="vertical" size={8} style={{ width: "100%", maxWidth: 420 }}>
+          <Select
+            aria-label="界面风格"
+            value={themeKey}
+            style={{ width: "100%" }}
+            options={THEMES.map((item) => ({
+              value: item.key,
+              label: item.label,
+            }))}
+            onChange={(value: ThemeKey) => {
+              setThemeKey(value);
+              const picked = THEMES.find((item) => item.key === value);
+              message.success(`已切换到「${picked?.label ?? value}」`);
+            }}
+          />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {theme.hint}
+          </Typography.Text>
+        </Space>
+        <Typography.Paragraph
+          type="secondary"
+          style={{ fontSize: 12, marginTop: 16, marginBottom: 8 }}
+        >
+          四套方案的静态对照稿（同一份数据，不影响当前界面）：
         </Typography.Paragraph>
         <Space size={8} wrap>
           <Button

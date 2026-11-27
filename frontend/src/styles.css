@@ -3,6 +3,38 @@
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei",
     Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* 主题变量：默认是「蔚蓝科技」浅色；其余三套在文件末尾按 [data-theme] 覆盖。
+     antd 组件的颜色由 ConfigProvider 的 algorithm + token 负责，这里只管应用
+     自己的骨架、hero、卡片壳与表格壳。 */
+  --app-bg: #f5f5f5;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-hover: #f7faff;
+  --border: #f0f0f0;
+  --border-strong: #e8edf4;
+  --text: #1f2733;
+  --text-dim: #595959;
+  --text-muted: #8b95a5;
+  --brand: #1668dc;
+  --brand-2: #3f8ff0;
+  --brand-hover: #4096ff;
+  --brand-shadow: rgba(22, 104, 220, 0.28);
+  --brand-soft: #e6f4ff;
+  --brand-soft-hover: #f0f7ff;
+  --brand-soft-strong: #dbeafe;
+  --brand-chip: #eef4fd;
+  --hero-glow: rgba(237, 245, 255, 1);
+  --hero-from: #f8fbff;
+  --hero-to: #ffffff;
+  --panel-from: #f8fbff;
+  --panel-to: #f4f7fc;
+  --panel-accent: #7cb2f7;
+  --thumb: rgba(15, 23, 42, 0.22);
+  --thumb-hover: rgba(15, 23, 42, 0.36);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --success: #16a34a;
+  --warning: #d97706;
 }
 
 * {
@@ -61,12 +93,12 @@ body::-webkit-scrollbar {
 .ant-table-body::-webkit-scrollbar-thumb,
 .ant-table-content::-webkit-scrollbar-thumb {
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.22);
+  background: var(--thumb);
 }
 
 .ant-table-body::-webkit-scrollbar-thumb:hover,
 .ant-table-content::-webkit-scrollbar-thumb:hover {
-  background: rgba(15, 23, 42, 0.36);
+  background: var(--thumb-hover);
 }
 
 .ant-table-body::-webkit-scrollbar-track,
@@ -75,7 +107,8 @@ body::-webkit-scrollbar {
 }
 
 body {
-  background: #f5f5f5;
+  background: var(--app-bg);
+  color: var(--text);
   overflow-y: hidden;
 }
 
@@ -95,8 +128,8 @@ body {
   gap: 12px;
   flex: none;
   padding: 12px 20px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .app-header h1 {
@@ -107,7 +140,7 @@ body {
 
 .app-subtitle {
   font-size: 12px;
-  color: #8c8c8c;
+  color: var(--text-muted);
 }
 
 .app-body {
@@ -124,8 +157,8 @@ body {
   width: 96px;
   min-width: 96px;
   padding: 10px 6px;
-  background: #fff;
-  border-right: 1px solid #f0f0f0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
   overflow-y: auto;
 }
 
@@ -136,19 +169,19 @@ body {
   gap: 4px;
   padding: 10px 4px;
   border-radius: 8px;
-  color: #595959;
+  color: var(--text-dim);
   text-decoration: none;
   transition: background 0.15s ease, color 0.15s ease;
 }
 
 .sider-item:hover {
-  background: #f0f7ff;
-  color: #1668dc;
+  background: var(--brand-soft-hover);
+  color: var(--brand);
 }
 
 .sider-item-active {
-  background: #e6f4ff;
-  color: #1668dc;
+  background: var(--brand-soft);
+  color: var(--brand);
   font-weight: 500;
 }
 
@@ -174,7 +207,7 @@ body {
   flex-direction: column;
   overflow: hidden;
   padding: 16px;
-  background: #fff;
+  background: var(--surface);
   margin: 0;
 }
 
@@ -226,11 +259,11 @@ body {
 
 .crumb-link {
   cursor: pointer;
-  color: #1677ff;
+  color: var(--brand);
 }
 
 .crumb-link:hover {
-  color: #4096ff;
+  color: var(--brand-hover);
 }
 
 /* Settings page: the whole stack of cards scrolls inside the content area
@@ -248,7 +281,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #fff;
+  background: var(--surface);
 }
 
 /* ------------------------------------------------------------------ */
@@ -263,11 +296,11 @@ body {
   flex-wrap: wrap;
   padding: 16px 20px;
   margin-bottom: 14px;
-  border: 1px solid #e6edf7;
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
   background:
-    radial-gradient(120% 160% at 0% 0%, #edf5ff 0%, rgba(237, 245, 255, 0) 46%),
-    linear-gradient(135deg, #f8fbff 0%, #ffffff 60%);
+    radial-gradient(120% 160% at 0% 0%, var(--hero-glow) 0%, transparent 46%),
+    linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 60%);
 }
 
 .page-hero-main {
@@ -287,22 +320,22 @@ body {
   border-radius: 13px;
   color: #fff;
   font-size: 20px;
-  background: linear-gradient(135deg, #1668dc, #3f8ff0);
-  box-shadow: 0 6px 14px rgba(22, 104, 220, 0.28);
+  background: linear-gradient(135deg, var(--brand), var(--brand-2));
+  box-shadow: 0 6px 14px var(--brand-shadow);
 }
 
 .page-hero-title {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.35;
-  color: #1f2733;
+  color: var(--text);
 }
 
 .page-hero-subtitle {
   margin-top: 2px;
   font-size: 12px;
   line-height: 1.5;
-  color: #7a8494;
+  color: var(--text-muted);
 }
 
 .page-hero-stats {
@@ -321,25 +354,25 @@ body {
 .hero-stat-value {
   font-size: 18px;
   font-weight: 700;
-  color: #1f2733;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .hero-stat-value.is-success {
-  color: #16a34a;
+  color: var(--success);
 }
 
 .hero-stat-label {
   margin-top: 2px;
   font-size: 11px;
-  color: #8b95a5;
+  color: var(--text-muted);
 }
 
 .machine-table-card {
-  border: 1px solid #e8edf4;
+  border: 1px solid var(--border-strong);
   border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
 }
 
 .machine-table-card .ant-table {
@@ -347,31 +380,31 @@ body {
 }
 
 .machine-table-card .ant-table-thead > tr > th {
-  background: #f8fafc;
-  color: #5d6675;
+  background: var(--surface-muted);
+  color: var(--text-dim);
   font-weight: 600;
-  border-bottom: 1px solid #eef2f7;
+  border-bottom: 1px solid var(--border);
 }
 
 .machine-table-card .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #f2f5f9;
+  border-bottom: 1px solid var(--border);
 }
 
 .machine-table-card .ant-table-tbody > tr:hover > td {
-  background: #f7faff;
+  background: var(--surface-hover);
 }
 
 .machine-expand-btn {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #eef4fd;
-  color: #1668dc;
+  background: var(--brand-chip);
+  color: var(--brand);
 }
 
 .machine-expand-btn:hover {
-  background: #dbeafe !important;
-  color: #1668dc !important;
+  background: var(--brand-soft-strong) !important;
+  color: var(--brand) !important;
 }
 
 .machine-expand-btn .anticon {
@@ -381,10 +414,10 @@ body {
 .machine-devices {
   margin: 2px 8px 10px;
   padding: 14px 16px 16px;
-  border: 1px solid #e6edf7;
-  border-left: 3px solid #7cb2f7;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--panel-accent);
   border-radius: 12px;
-  background: linear-gradient(180deg, #f8fbff 0%, #f4f7fc 100%);
+  background: linear-gradient(180deg, var(--panel-from) 0%, var(--panel-to) 100%);
 }
 
 .machine-devices-head {
@@ -409,38 +442,140 @@ body {
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: #e3efff;
-  color: #1668dc;
+  background: var(--brand-chip);
+  color: var(--brand);
   font-size: 15px;
 }
 
 .machine-devices-sub {
   margin-top: 1px;
   font-size: 12px;
-  color: #8b95a5;
+  color: var(--text-muted);
 }
 
 .machine-devices .ant-table {
   overflow: hidden;
-  border: 1px solid #e9eef6;
+  border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: var(--surface);
 }
 
 .machine-devices .ant-table-thead > tr > th {
-  background: #fbfcfe;
-  color: #5d6675;
+  background: var(--surface-muted);
+  color: var(--text-dim);
   font-weight: 600;
 }
 
 .machine-devices .ant-table-tbody > tr > td {
-  border-bottom: 1px solid #f3f6fa;
+  border-bottom: 1px solid var(--border);
 }
 
 .machine-devices .ant-table-tbody > tr:hover > td {
-  background: #f8fbff;
+  background: var(--surface-hover);
 }
 
 .hero-stat-value.is-warning {
-  color: #d97706;
+  color: var(--warning);
+}
+
+
+/* ------------------------------------------------------------------ */
+/* 主题层：默认的「蔚蓝科技」写在 :root 里，下面三套只覆盖变量。          */
+/* 与 src/theme/themes.ts 里的 antd token 一一对应，改色请两边一起改。   */
+/* ------------------------------------------------------------------ */
+
+:root[data-theme="glass"] {
+  --app-bg: #0b1020;
+  --surface: #111827;
+  --surface-muted: #151d2e;
+  --surface-hover: #182238;
+  --border: #1f2937;
+  --border-strong: #243044;
+  --text: #e5e7eb;
+  --text-dim: #b6bfcc;
+  --text-muted: #8b95a5;
+  --brand: #4c8dff;
+  --brand-2: #7ab0ff;
+  --brand-hover: #7ab0ff;
+  --brand-shadow: rgba(76, 141, 255, 0.35);
+  --brand-soft: rgba(76, 141, 255, 0.18);
+  --brand-soft-hover: rgba(76, 141, 255, 0.12);
+  --brand-soft-strong: rgba(76, 141, 255, 0.28);
+  --brand-chip: rgba(76, 141, 255, 0.16);
+  --hero-glow: rgba(40, 80, 160, 0.55);
+  --hero-from: #131c31;
+  --hero-to: #0f1526;
+  --panel-from: #131a2b;
+  --panel-to: #0f1526;
+  --panel-accent: #4c8dff;
+  --thumb: rgba(148, 163, 184, 0.45);
+  --thumb-hover: rgba(148, 163, 184, 0.7);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --success: #34d399;
+  --warning: #fbbf24;
+}
+
+:root[data-theme="minimal"] {
+  --app-bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f5f5f5;
+  --surface-hover: #f7f7f7;
+  --border: #ececec;
+  --border-strong: #e5e5e5;
+  --text: #111827;
+  --text-dim: #4b5563;
+  --text-muted: #8b95a5;
+  --brand: #111827;
+  --brand-2: #374151;
+  --brand-hover: #374151;
+  --brand-shadow: rgba(17, 24, 39, 0.22);
+  --brand-soft: #f1f5f9;
+  --brand-soft-hover: #f5f5f5;
+  --brand-soft-strong: #e5e7eb;
+  --brand-chip: #f3f4f6;
+  --hero-glow: rgba(0, 0, 0, 0.03);
+  --hero-from: #ffffff;
+  --hero-to: #ffffff;
+  --panel-from: #fafafa;
+  --panel-to: #f5f5f5;
+  --panel-accent: #9ca3af;
+  --thumb: rgba(15, 23, 42, 0.18);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+:root[data-theme="console"] {
+  --app-bg: #0d1117;
+  --surface: #111820;
+  --surface-muted: #0f1620;
+  --surface-hover: #16202c;
+  --border: #1f2a37;
+  --border-strong: #22303f;
+  --text: #d7e0ea;
+  --text-dim: #9fb0c2;
+  --text-muted: #7d8b9c;
+  --brand: #22d3ee;
+  --brand-2: #67e8f9;
+  --brand-hover: #67e8f9;
+  --brand-shadow: rgba(34, 211, 238, 0.3);
+  --brand-soft: rgba(34, 211, 238, 0.14);
+  --brand-soft-hover: rgba(34, 211, 238, 0.1);
+  --brand-soft-strong: rgba(34, 211, 238, 0.24);
+  --brand-chip: rgba(34, 211, 238, 0.12);
+  --hero-glow: rgba(23, 62, 80, 0.6);
+  --hero-from: #101a24;
+  --hero-to: #0d1117;
+  --panel-from: #101a22;
+  --panel-to: #0d141b;
+  --panel-accent: #22d3ee;
+  --thumb: rgba(148, 163, 184, 0.4);
+  --thumb-hover: rgba(148, 163, 184, 0.65);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --success: #34d399;
+  --warning: #fbbf24;
+}
+
+/* 深色两套：原生控件（滚动条、输入框 caret、日期面板）跟着切。 */
+:root[data-theme="glass"],
+:root[data-theme="console"] {
+  color-scheme: dark;
 }

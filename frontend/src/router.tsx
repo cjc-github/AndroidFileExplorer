@@ -6,7 +6,7 @@ import {
   redirect,
 } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { App as AntApp, ConfigProvider, theme } from "antd";
+import { App as AntApp, ConfigProvider } from "antd";
 import zhCN from "antd/locale/zh_CN";
 
 import { AppLayout } from "@/layout/AppLayout";
@@ -16,6 +16,7 @@ import { DevicesPage } from "@/pages/devices/DevicesPage";
 import { FileBrowserPickerPage } from "@/pages/files/FileBrowserPickerPage";
 import { FileBrowserPage } from "@/pages/files/FileBrowserPage";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { ThemeProvider, useAppTheme } from "@/theme/ThemeProvider";
 
 import "antd/dist/reset.css";
 import "./styles.css";
@@ -29,24 +30,31 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * antd 的主题要跟着设置页的选择走，所以 ConfigProvider 得放进 ThemeProvider：
+ * 单独抽一个组件，才能用 useAppTheme() 读到当前风格。
+ */
+function ThemedApp() {
+  const { theme } = useAppTheme();
+  return (
+    <ConfigProvider locale={zhCN} theme={theme.config}>
+      <AntApp>
+        <AppLayout>
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
+        </AppLayout>
+      </AntApp>
+    </ConfigProvider>
+  );
+}
+
 const rootRoute = createRootRoute({
   component: () => (
     <QueryClientProvider client={queryClient}>
-      <ConfigProvider
-        locale={zhCN}
-        theme={{
-          algorithm: theme.defaultAlgorithm,
-          token: { colorPrimary: "#1668dc" },
-        }}
-      >
-        <AntApp>
-          <AppLayout>
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
-          </AppLayout>
-        </AntApp>
-      </ConfigProvider>
+      <ThemeProvider>
+        <ThemedApp />
+      </ThemeProvider>
     </QueryClientProvider>
   ),
 });
