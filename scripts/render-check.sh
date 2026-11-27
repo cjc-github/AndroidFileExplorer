@@ -102,12 +102,13 @@ render_page() {
       check "${out}" "唯一标识列"         "唯一标识 UID"
       check "${out}" "CPU 列"             ">CPU<"
       check "${out}" "内存列"             ">内存<"
-      check "${out}" "浏览文件入口"       "浏览文件"
       check "${out}" "轮询提示"           "每 [0-9]+ 秒刷新一次运行状态"
-      check "${out}" "设备名可点击编辑"   '<a class="ant-typography[^"]*"><span' 
       # The metrics columns are text descriptions ("使用率 12.3%"), not the
       # antd Progress widget that was removed in 20228b7.
       check "${out}" "CPU / 内存列有表头"  ">存储<"
+      # The row actions below (浏览文件, clickable device name) need a
+      # device row; CI starts with an empty registry, so they are checked
+      # in the --expect-device branch instead.
       ;;
     picker)
       check "${out}" "文件浏览标题"       "文件浏览"
@@ -160,6 +161,8 @@ render_page() {
         # the memory column also carries the used / total amounts.
         check "${out}" "指标列显示使用率"   "使用率"
         check "${out}" "内存列含用量文字"   "共 [0-9.]+ [KMG]?B"
+        check "${out}" "浏览文件入口"       "浏览文件"
+        check "${out}" "设备名可点击编辑"   '<a class="ant-typography[^"]*"><span'
         ;;
     esac
   fi
