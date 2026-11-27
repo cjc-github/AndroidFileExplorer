@@ -9,6 +9,8 @@ export interface ThemeOption {
   hint: string;
   /** 深色主题：<html> 的 color-scheme 也要跟着切，原生控件才不会刺眼。 */
   dark: boolean;
+  /** 设置页下拉框里的小色样（底色 + 主色），避免只靠名字猜风格。 */
+  preview: { surface: string; brand: string };
   /** 传给 antd ConfigProvider 的主题配置。 */
   config: ThemeConfig;
 }
@@ -26,6 +28,7 @@ export const THEMES: ThemeOption[] = [
     label: "蔚蓝科技（浅色）",
     hint: "默认主题：白底 + 品牌蓝，信息密度均衡",
     dark: false,
+    preview: { surface: "#ffffff", brand: "#1668dc" },
     config: {
       algorithm: antdTheme.defaultAlgorithm,
       token: { colorPrimary: "#1668dc" },
@@ -36,6 +39,7 @@ export const THEMES: ThemeOption[] = [
     label: "夜色玻璃（深色）",
     hint: "深底 + 冷光蓝，夜间值守不刺眼",
     dark: true,
+    preview: { surface: "#111827", brand: "#4c8dff" },
     config: {
       algorithm: antdTheme.darkAlgorithm,
       token: {
@@ -52,6 +56,7 @@ export const THEMES: ThemeOption[] = [
     label: "极简工作台（浅色）",
     hint: "灰白底 + 近黑点缀，弱化装饰、突出数据",
     dark: false,
+    preview: { surface: "#ffffff", brand: "#111827" },
     config: {
       algorithm: antdTheme.defaultAlgorithm,
       token: {
@@ -66,6 +71,7 @@ export const THEMES: ThemeOption[] = [
     label: "运维控制台（深色）",
     hint: "石墨底 + 青色高亮，接近终端观感",
     dark: true,
+    preview: { surface: "#111820", brand: "#22d3ee" },
     config: {
       algorithm: antdTheme.darkAlgorithm,
       token: {

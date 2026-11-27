@@ -110,18 +110,31 @@ export function SettingsPage() {
         ) : null}
       </Card>
 
-      <Card title="界面风格" extra={<Tag color="blue">立即生效</Tag>}>
+      <Card
+        title="界面风格"
+        extra={<Tag color={theme.dark ? "purple" : "blue"}>{theme.dark ? "深色" : "浅色"}</Tag>}
+      >
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          选择整套界面的配色。选择只记在当前浏览器（localStorage），不写入后端设置。
+          选择整套界面的配色，选中立即生效，并记在当前浏览器（localStorage），不写入后端设置。
         </Typography.Paragraph>
-        <Space direction="vertical" size={8} style={{ width: "100%", maxWidth: 420 }}>
+        <Space direction="vertical" size={8} style={{ width: "100%", maxWidth: 460 }}>
           <Select
             aria-label="界面风格"
             value={themeKey}
             style={{ width: "100%" }}
             options={THEMES.map((item) => ({
               value: item.key,
-              label: item.label,
+              label: (
+                <Space size={8}>
+                  <span
+                    className="theme-swatch"
+                    style={{
+                      background: `linear-gradient(135deg, ${item.preview.surface} 0 52%, ${item.preview.brand} 52% 100%)`,
+                    }}
+                  />
+                  <span>{item.label}</span>
+                </Space>
+              ),
             }))}
             onChange={(value: ThemeKey) => {
               setThemeKey(value);
@@ -132,36 +145,6 @@ export function SettingsPage() {
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>
             {theme.hint}
           </Typography.Text>
-        </Space>
-        <Typography.Paragraph
-          type="secondary"
-          style={{ fontSize: 12, marginTop: 16, marginBottom: 8 }}
-        >
-          四套方案的静态对照稿（同一份数据，不影响当前界面）：
-        </Typography.Paragraph>
-        <Space size={8} wrap>
-          <Button
-            href="/ui-preview/preview-all.html"
-            target="_blank"
-            rel="noreferrer"
-          >
-            四风格对比（快捷键 1-4）
-          </Button>
-          <Button
-            href="/ui-preview/optimized-ui.html"
-            target="_blank"
-            rel="noreferrer"
-          >
-            浅色 / 深色双主题
-          </Button>
-          <Button
-            href="/ui-preview/index.html"
-            target="_blank"
-            rel="noreferrer"
-            type="text"
-          >
-            方案说明
-          </Button>
         </Space>
       </Card>
 
@@ -243,6 +226,28 @@ export function SettingsPage() {
             ))}
           </Space>
         ) : null}
+      </Card>
+
+      <Card
+        title="设计稿存档"
+        extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>只读参照</Typography.Text>}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          2026-11 评审时做的四套静态对照稿：独立 HTML、自带切换器，只用于对照留档，
+          <Typography.Text strong>不影响当前界面</Typography.Text>
+          —— 真正生效的是上面的「界面风格」。
+        </Typography.Paragraph>
+        <Space size={8} wrap>
+          <Button href="/ui-preview/preview-all.html" target="_blank" rel="noreferrer">
+            四风格对照稿
+          </Button>
+          <Button href="/ui-preview/optimized-ui.html" target="_blank" rel="noreferrer">
+            双主题对照稿
+          </Button>
+          <Button href="/ui-preview/index.html" target="_blank" rel="noreferrer" type="text">
+            方案说明
+          </Button>
+        </Space>
       </Card>
       </Space>
     </div>

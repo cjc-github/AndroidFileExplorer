@@ -247,6 +247,17 @@ body {
   min-height: var(--fill-height, 0px);
 }
 
+/* 设置页「界面风格」下拉里的两色小样：一眼看出底色与主色 */
+.theme-swatch {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  vertical-align: -4px;
+}
+
 .device-name {
   display: flex;
   flex-direction: column;
