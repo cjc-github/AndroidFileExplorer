@@ -157,6 +157,21 @@ Android 上 **父目录不可读、子目录可读** 是常态（未 root 的设
 
 设置保存即生效，**无需重启**。
 
+### 5. 界面风格预览 `ui-preview/`
+
+四套界面方案（A 蔚蓝科技 / B 夜色玻璃 / C 极简工作台 / D 运维控制台）用同一份业务数据做的
+**静态对照稿**，不参与构建产物，只在需要挑风格时打开。入口在「平台设置 → 界面风格」，
+也可以直接访问：
+
+| 页面 | 地址 | 说明 |
+|---|---|---|
+| 四风格切换 | `http://<host>:10012/ui-preview/preview-all.html` | 右下角「界面风格」浮层，快捷键 `1`–`4` 即时切换 |
+| 双主题预览 | `http://<host>:10012/ui-preview/optimized-ui.html` | 顶栏太阳/月亮按钮，浅色 ⇄ 深色 |
+| 方案说明 | `http://<host>:10012/ui-preview/index.html` | 四套方案的差异说明 + iframe 实况预览 |
+
+源文件在 `frontend/public/ui-preview/`（Vite 的 `public/` 会原样映射到站点根，构建后同样可用），
+Windows 上也可以双击同目录下的 `打开全部预览.cmd` / `打开预览.cmd` 直接用本地文件打开。
+
 ## 自包含架构
 
 本项目**不依赖任何外部仓库或组件**。远程机器上只需要 `python3` + `adb`，设备侧代理
@@ -293,6 +308,7 @@ AndroidFileExplorer/
 │   ├── scripts/            e2e_demo / live_server_check / render_check_with_device / real_device_check / deploy_agent / stop_agent
 │   └── tests/              200 个 pytest 用例
 ├── frontend/               Vite + React 19 + antd 5 + TanStack Query + TanStack Router
+│   └── public/ui-preview/ 四套界面方案静态对照稿（/ui-preview/*，不参与应用逻辑）
 │   └── src/
 │       ├── api/            类型 + 请求封装（含 token 引导）
 │       ├── components/     ErrorBoundary（全局兜底）

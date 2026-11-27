@@ -107,6 +107,40 @@ export function SettingsPage() {
       </Card>
 
       <Card
+        title="界面风格"
+        extra={<Tag color="blue">静态预览</Tag>}
+      >
+        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+          四套界面方案用同一份业务数据做的对照稿，可在这里直接打开对比；
+          选定后再决定要不要把对应风格落到当前界面。
+        </Typography.Paragraph>
+        <Space size={8} wrap>
+          <Button
+            href="/ui-preview/preview-all.html"
+            target="_blank"
+            rel="noreferrer"
+          >
+            四风格对比（快捷键 1-4）
+          </Button>
+          <Button
+            href="/ui-preview/optimized-ui.html"
+            target="_blank"
+            rel="noreferrer"
+          >
+            浅色 / 深色双主题
+          </Button>
+          <Button
+            href="/ui-preview/index.html"
+            target="_blank"
+            rel="noreferrer"
+            type="text"
+          >
+            方案说明
+          </Button>
+        </Space>
+      </Card>
+
+      <Card
         title="环境自检"
         loading={environmentQuery.isLoading}
         extra={
