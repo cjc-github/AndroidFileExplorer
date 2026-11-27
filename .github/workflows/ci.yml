@@ -103,12 +103,35 @@ jobs:
         run: npm ci
 
       - name: Start the services
-        run: ./scripts/start.sh
+        # scripts/start.sh does local-environment checks (adb, nvm, port
+        # cleanup) that make no sense on a CI runner, so start the two
+        # processes directly and wait for their ports instead.
+        run: |
+          mkdir -p logs
+          ( cd backend && nohup ../.venv/bin/python -m app.main > ../logs/backend.log 2>&1 & )
+          ( cd frontend && nohup npm run dev -- --port 10012 --host 0.0.0.0 \
+              > ../logs/frontend.log 2>&1 & )
+          for port in 8010 10012; do
+            for _ in $(seq 1 60); do
+              if (exec 3<>/dev/tcp/127.0.0.1/$port) 2>/dev/null; then
+                echo "port $port is up"
+                break
+              fi
+              sleep 1
+            done
+          done
+
+      - name: Show the service logs
+        if: failure()
+        run: |
+          echo "--- backend ---"; tail -40 logs/backend.log || true
+          echo "--- frontend ---"; tail -40 logs/frontend.log || true
 
       - name: Render every page in a real browser
         run: ./scripts/render-check.sh
 
       - name: Stop the services
         if: always()
-        # There is no separate stop script: start.sh takes a "stop" argument.
-        run: ./scripts/start.sh stop || true
+        run: |
+          pkill -f "app.main" || true
+          pkill -f "vite --port 10012" || true
