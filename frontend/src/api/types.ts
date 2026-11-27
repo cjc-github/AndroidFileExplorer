@@ -58,6 +58,17 @@ export interface Device {
   metrics: DeviceMetrics | null;
 }
 
+/** KPI 卡片用的状态计数：后端直接查库，不触发 adb 探测。 */
+export interface DeviceStats {
+  total: number;
+  online: number;
+  offline: number;
+  unauthorized: number;
+  permission_denied: number;
+  error: number;
+  rooted: number;
+}
+
 export interface DevicePage {
   items: Device[];
   total: number;

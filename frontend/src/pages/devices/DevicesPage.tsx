@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import {
   keepPreviousData,
   useMutation,
@@ -24,6 +24,8 @@ import {
 } from "antd";
 import type { TableProps } from "antd";
 import {
+  AppstoreOutlined,
+  ClusterOutlined,
   EditOutlined,
   FileSearchOutlined,
   InfoCircleOutlined,
@@ -31,6 +33,7 @@ import {
   ReloadOutlined,
   SafetyOutlined,
   SearchOutlined,
+  WarningOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -39,6 +42,7 @@ import {
   disconnectDevice,
   getDeviceDetail,
   getDevicePage,
+  getDeviceStats,
   tryRootDevice,
   unRootDevice,
   updateDeviceAlias,
@@ -50,6 +54,7 @@ import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
 import { formatBytes, formatPercent, formatTime } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 /** How often the foreground polls the runtime state (requirement R3). */
 export const POLL_INTERVAL_MS = 3000;
@@ -199,6 +204,9 @@ export function DevicesPage() {
   const { message, modal } = App.useApp();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { theme } = useAppTheme();
+  const isWorkbench = theme.shell === "workbench";
+  const routeSearch = useSearch({ from: "/devices" });
 
   const [aliasTarget, setAliasTarget] = useState<Device | null>(null);
   const [aliasValue, setAliasValue] = useState("");
@@ -220,6 +228,15 @@ export function DevicesPage() {
   // The refresh interval is a platform setting (defaults to 3s), shared with
   // the file picker and the file browser.
   const pollMs = useRefreshInterval(POLL_INTERVAL_MS / 1000);
+
+  // 顶栏搜索会跳到这里并带上 ?keyword=：同步到过滤框，让用户看得见筛了什么。
+  const routeKeyword = routeSearch.keyword ?? "";
+  useEffect(() => {
+    if (!routeKeyword) return;
+    setFilter(routeKeyword);
+    setPage(1);
+  }, [routeKeyword]);
+
   const environmentQuery = useEnvironmentCheck();
   const adbIssue = environmentQuery.data?.checks.find(
     (item) => item.key === "adb" && !item.ok,
@@ -267,6 +284,14 @@ export function DevicesPage() {
     refetchInterval: pollMs,
     placeholderData: keepPreviousData,
   });
+
+  /** KPI 卡片的数据：只读库、不触发 adb，跟着列表一起刷新。 */
+  const statsQuery = useQuery({
+    queryKey: ["devices", "stats"],
+    queryFn: getDeviceStats,
+    refetchInterval: pollMs,
+  });
+  const stats = statsQuery.data;
 
   const deviceName = (device: Device) =>
     device.alias ?? device.model ?? device.serial;
@@ -758,41 +783,139 @@ export function DevicesPage() {
     }
   };
 
-  return (
-    <div className="page-fill">
-      <Space wrap style={{ width: "100%", justifyContent: "space-between", marginBottom: 12 }}>
-        <Space wrap>
-          <Typography.Text strong>设备资源管理</Typography.Text>
-          <Typography.Text type="secondary">
-            每 {Math.round(pollMs / 1000)} 秒刷新一次运行状态
-          </Typography.Text>
-        </Space>
-        <Space>
-          <Input
-            allowClear
-            prefix={<SearchOutlined />}
-            placeholder="按名称 / 型号 / 序列号 / UID 过滤"
-            style={{ width: 280 }}
-            value={filter}
-            onChange={(event) => {
-              setFilter(event.target.value);
-              // The result set changes, so start over from the first page.
-              setPage(1);
-              // Do not keep operating on rows the user can no longer see.
-              setSelectedUids([]);
-            }}
-          />
+  const filterInput = (
+    <Input
+      allowClear
+      prefix={<SearchOutlined />}
+      placeholder="按名称 / 型号 / 序列号 / UID 过滤"
+      style={{ width: 280 }}
+      value={filter}
+      onChange={(event) => {
+        setFilter(event.target.value);
+        // The result set changes, so start over from the first page.
+        setPage(1);
+        // Do not keep operating on rows the user can no longer see.
+        setSelectedUids([]);
+      }}
+    />
+  );
+
+  /** 工作台外壳的页头 + KPI 卡片；经典外壳保持原来的紧凑工具条。 */
+  const workbenchHeader = (
+    <>
+      <div className="wb-pagehead">
+        <div className="wb-titles">
+          <div className="wb-title">设备资源</div>
+          <div className="wb-sub">
+            {stats
+              ? `共 ${stats.total} 台 · 在线 ${stats.online} 台 · 每 ${Math.round(pollMs / 1000)} 秒刷新运行状态`
+              : `每 ${Math.round(pollMs / 1000)} 秒刷新运行状态`}
+          </div>
+        </div>
+        <div className="wb-head-actions">
+          {filterInput}
+          <Tooltip title="重新读取当前列表的 CPU / 内存样本">
+            <Button
+              icon={<ReloadOutlined />}
+              loading={devicesQuery.isFetching}
+              onClick={() => void devicesQuery.refetch()}
+            >
+              刷新指标
+            </Button>
+          </Tooltip>
           <Tooltip title="从本机与远程机器重新同步设备清单">
             <Button
+              type="primary"
               icon={<ReloadOutlined />}
               loading={refreshMutation.isPending}
               onClick={() => refreshMutation.mutate()}
             >
-              同步
+              同步设备
             </Button>
           </Tooltip>
+        </div>
+      </div>
+      <div className="wb-stats">
+        <div className="wb-stat is-ok">
+          <div className="wb-stat-head">
+            <span className="wb-stat-ico">
+              <ClusterOutlined />
+            </span>
+            在线设备
+          </div>
+          <div className="wb-stat-val">
+            {stats?.online ?? 0}
+            <small>/ {stats?.total ?? 0} 台</small>
+          </div>
+        </div>
+        <div className="wb-stat">
+          <div className="wb-stat-head">
+            <span className="wb-stat-ico">
+              <AppstoreOutlined />
+            </span>
+            设备总数
+          </div>
+          <div className="wb-stat-val">
+            {stats?.total ?? 0}
+            <small>台</small>
+          </div>
+        </div>
+        <div className="wb-stat is-warn">
+          <div className="wb-stat-head">
+            <span className="wb-stat-ico">
+              <WarningOutlined />
+            </span>
+            异常 / 权限拒绝
+          </div>
+          <div className="wb-stat-val">
+            {(stats?.error ?? 0) + (stats?.permission_denied ?? 0)}
+            <small>台</small>
+          </div>
+        </div>
+        <div className="wb-stat is-warn">
+          <div className="wb-stat-head">
+            <span className="wb-stat-ico">
+              <SafetyOutlined />
+            </span>
+            未授权
+          </div>
+          <div className="wb-stat-val">
+            {stats?.unauthorized ?? 0}
+            <small>台</small>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+
+  return (
+    <div className="page-fill">
+      {isWorkbench ? workbenchHeader : null}
+      {isWorkbench ? null : (
+        <Space
+          wrap
+          style={{ width: "100%", justifyContent: "space-between", marginBottom: 12 }}
+        >
+          <Space wrap>
+            <Typography.Text strong>设备资源管理</Typography.Text>
+            <Typography.Text type="secondary">
+              每 {Math.round(pollMs / 1000)} 秒刷新一次运行状态
+            </Typography.Text>
+          </Space>
+          <Space>
+            {filterInput}
+            <Tooltip title="从本机与远程机器重新同步设备清单">
+              <Button
+                icon={<ReloadOutlined />}
+                loading={refreshMutation.isPending}
+                onClick={() => refreshMutation.mutate()}
+              >
+                同步
+              </Button>
+            </Tooltip>
+          </Space>
         </Space>
-      </Space>
+      )}
 
       {devicesQuery.isError ? (
         <Alert

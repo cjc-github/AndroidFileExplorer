@@ -7,12 +7,14 @@ from datetime import datetime
 from typing import Union
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.core.response import BaseResponse
 from app.db.session import get_session
 from app.logger import logger
+from app.models.device import DeviceRecord
 from app.schemas.device import (
     BatchResultItem,
     BatchRootRequest,
@@ -20,6 +22,7 @@ from app.schemas.device import (
     DeviceInfo,
     DeviceMetrics,
     DevicePage,
+    DeviceStats,
     StorageInfo,
 )
 from app.services.metrics import MetricsCollector
@@ -324,6 +327,51 @@ async def list_devices(
     devices = await registry.list_devices()
     infos = await _sample_devices(devices, resolver, collector)
     return BaseResponse.success(infos)
+
+
+
+@router.get(
+    "/stats",
+    response_model=BaseResponse[DeviceStats],
+    summary="查询设备数量统计",
+)
+async def get_device_stats(
+    db: AsyncSession = Depends(get_session),
+    engine_id: int | None = Query(
+        None, description="只统计某台机器上的设备（缺省=全部）"
+    ),
+) -> BaseResponse[DeviceStats]:
+    """按生命周期状态统计设备数量。
+
+    一次性 GROUP BY 查库完成，不调用 adb：KPI 卡片要和列表一起刷新，探测成本
+    不能落在统计接口上。
+    """
+    statement = select(DeviceRecord.status, func.count()).group_by(
+        DeviceRecord.status
+    )
+    if engine_id is not None:
+        statement = statement.where(DeviceRecord.engine_id == engine_id)
+    rows = (await db.execute(statement)).all()
+    counts = {state: int(count) for state, count in rows}
+
+    rooted_statement = (
+        select(func.count()).select_from(DeviceRecord).where(DeviceRecord.is_rooted.is_(True))
+    )
+    if engine_id is not None:
+        rooted_statement = rooted_statement.where(DeviceRecord.engine_id == engine_id)
+    rooted = int((await db.execute(rooted_statement)).scalar() or 0)
+
+    return BaseResponse.success(
+        DeviceStats(
+            total=sum(counts.values()),
+            online=counts.get(DeviceState.ONLINE.value, 0),
+            offline=counts.get(DeviceState.OFFLINE.value, 0),
+            unauthorized=counts.get(DeviceState.UNAUTHORIZED.value, 0),
+            permission_denied=counts.get(DeviceState.PERMISSION_DENIED.value, 0),
+            error=counts.get(DeviceState.ERROR.value, 0),
+            rooted=rooted,
+        )
+    )
 
 
 async def _device_with_metrics(

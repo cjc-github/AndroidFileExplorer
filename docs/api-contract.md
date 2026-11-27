@@ -258,6 +258,29 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 }
 ```
 
+### `GET /api/v1/devices/stats?engine_id={id}`
+
+「设备资源」页 KPI 卡片用的状态计数。**只读数据库**（一次 `GROUP BY status`），
+不触发 adb 探测，所以可以和列表同频轮询（默认 3 秒）而不会把机器打满。
+
+```json
+{
+  "code": 200,
+  "data": {
+    "total": 6,
+    "online": 2,
+    "offline": 1,
+    "unauthorized": 1,
+    "permission_denied": 1,
+    "error": 1,
+    "rooted": 1
+  }
+}
+```
+
+- `engine_id`：只统计某台机器名下的设备，缺省统计全部。
+- 与 `/devices` 的 `total` 同源（同一张表、同一过滤条件），不会出现「列表 5 条、KPI 说 6 台」。
+
 ### 设备唯一标识 `uid`
 
 ```

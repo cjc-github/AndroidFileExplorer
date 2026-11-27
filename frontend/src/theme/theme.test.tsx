@@ -23,10 +23,17 @@ afterAll(() => {
 });
 
 describe("主题定义", () => {
-  it("四套风格 key 唯一且都带标签与 antd 配置", () => {
+  it("每套风格 key 唯一且都带标签与 antd 配置", () => {
     const keys = THEMES.map((item) => item.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys).toEqual(["blue", "glass", "minimal", "console"]);
+    expect(keys).toEqual([
+      "blue",
+      "glass",
+      "minimal",
+      "console",
+      "workbench",
+      "workbench-dark",
+    ]);
     for (const item of THEMES) {
       expect(item.label.length).toBeGreaterThan(0);
       expect(item.hint.length).toBeGreaterThan(0);
@@ -36,7 +43,7 @@ describe("主题定义", () => {
 
   it("深浅标记与 colorPrimary 对得上", () => {
     const dark = THEMES.filter((item) => item.dark).map((item) => item.key);
-    expect(dark).toEqual(["glass", "console"]);
+    expect(dark).toEqual(["glass", "console", "workbench-dark"]);
     expect(findTheme("minimal").dark).toBe(false);
     expect(findTheme("blue").config.token?.colorPrimary).toBe("#1668dc");
   });

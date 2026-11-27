@@ -295,3 +295,19 @@ class TransferInfo(BaseModel):
     size: int | None = None
     stored_at: str | None = None
     message: str = ""
+
+
+class DeviceStats(BaseModel):
+    """设备状态计数。
+
+    给「设备资源」页的 KPI 卡片用：只读数据库、不触发 adb 探测，所以可以跟着
+    列表一起高频刷新而不会把机器打满。
+    """
+
+    total: int = 0
+    online: int = 0
+    offline: int = 0
+    unauthorized: int = 0
+    permission_denied: int = 0
+    error: int = 0
+    rooted: int = 0

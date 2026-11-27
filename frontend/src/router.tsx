@@ -66,10 +66,16 @@ const machinesRoute = createRoute({
   component: MachinesPage,
 });
 
-/** 设备资源管理 */
+/** 设备资源管理（keyword 来自工作台外壳的顶栏搜索，可刷新/分享） */
 const devicesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/devices",
+  validateSearch: (search: Record<string, unknown>): { keyword?: string } => ({
+    keyword:
+      typeof search.keyword === "string" && search.keyword
+        ? search.keyword
+        : undefined,
+  }),
   component: DevicesPage,
 });
 

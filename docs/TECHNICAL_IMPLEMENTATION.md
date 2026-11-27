@@ -335,6 +335,7 @@ cat /proc/loadavg >/dev/null
 | 路由 | 逻辑要点 |
 |---|---|
 | `GET /` | `refresh=true` 先并发同步所有机器（带 `engine_id` 时只同步这台，展开单台机器不必等其它机器）；传 `page` 时按 `page_size` 分页并只对当前页采样，`keyword` 在 SQL 层过滤全量设备，`sort_by`/`sort_order` 在 SQL 层排序（device/uid/status/last_seen）；未传 `page` 保持旧版全量数组。在线设备的指标采样**并发**（`asyncio.gather`，每任务独立 DB session——共享 session 的写入互撞）；指标走 2.5s 缓存、root 探测走 15s TTL 缓存，结果回写 DB；采样失败会把状态降级（permission/unauthorized 立即，offline/通用错误连续 2 次），并支持全量同步恢复 |
+| `GET /stats` | KPI 卡片用的状态计数：一次 `GROUP BY status` 查库（另加 rooted 计数），**不调 adb**，可随列表 3 秒轮询；支持 `engine_id` 作用域 |
 | `GET /{uid}` | 详情 + **强制**重新采样（`force=True` 绕过缓存）；失败同样降级状态 |
 | `GET /{uid}/metrics` | 前端轮询点；异常时改写生命周期（permission_denied / unauthorized / offline） |
 | `PATCH /{uid}` | 改设备别名 |

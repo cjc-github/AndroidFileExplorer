@@ -4,6 +4,7 @@ import type {
   Device,
   DeviceMetrics,
   DevicePage,
+  DeviceStats,
   Engine,
   EnvironmentCheckResult,
   FileList,
@@ -55,6 +56,10 @@ export const getDevicePage = ({
   );
 
 /** One device with a fresh metric sample. */
+/** 设备状态计数（KPI 卡片用，不触发 adb 探测）。 */
+export const getDeviceStats = () =>
+  unwrap<DeviceStats>(request.get("/devices/stats"));
+
 export const getDeviceDetail = (uid: string) =>
   unwrap<Device>(request.get(`/devices/${uid}`));
 
