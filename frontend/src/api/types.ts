@@ -97,6 +97,8 @@ export interface Engine {
   last_seen: string | null;
   created_at: string;
   updated_at: string;
+  /** 这台机器上登记的设备数（后端在探测时回写）。 */
+  device_count?: number;
 }
 
 export interface FileItem {

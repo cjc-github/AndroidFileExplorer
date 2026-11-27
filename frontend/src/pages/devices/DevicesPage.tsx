@@ -54,6 +54,7 @@ import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
 import { formatBytes, formatPercent, formatTime } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
+import { RingGauge, UsageBar } from "@/components/RingGauge";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 /** How often the foreground polls the runtime state (requirement R3). */
@@ -454,7 +455,7 @@ export function DevicesPage() {
     {
       title: "设备",
       key: "device",
-      width: 200,
+      width: isWorkbench ? 210 : 200,
       sorter: true,
       sortOrder: sortBy === "device" ? sortOrder : null,
       render: (_, record) => {
@@ -465,6 +466,11 @@ export function DevicesPage() {
         return (
           <div className="device-name">
             <Space size={6}>
+              {isWorkbench ? (
+                <span className="wb-dev-ico" aria-hidden>
+                  <ClusterOutlined />
+                </span>
+              ) : null}
               <Typography.Link onClick={openAlias}>
                 <Typography.Text strong>{deviceName(record)}</Typography.Text>
               </Typography.Link>
@@ -487,7 +493,7 @@ export function DevicesPage() {
       title: "唯一标识 UID",
       dataIndex: "uid",
       key: "uid",
-      width: 126,
+      width: isWorkbench ? 112 : 126,
       render: (value: string) => (
         <Typography.Text
           type="secondary"
@@ -511,7 +517,7 @@ export function DevicesPage() {
     {
       title: "系统",
       key: "system",
-      width: 170,
+      width: isWorkbench ? 128 : 170,
       render: (_, record) => {
         const version = record.android_version;
         const api = record.api_level;
@@ -535,7 +541,7 @@ export function DevicesPage() {
     {
       title: "CPU",
       key: "cpu",
-      width: 130,
+      width: isWorkbench ? 148 : 130,
       render: (_, record) => {
         const cores = record.cpu_cores;
         const currentGhz =
@@ -560,6 +566,31 @@ export function DevicesPage() {
           .join(" · ");
         const placeholder = metricPlaceholder(record);
         const percent = record.metrics?.cpu_percent;
+        if (isWorkbench) {
+          // 工作台：环形仪表 + 硬件说明，和优化稿一致。
+          // 说明只留「核数 · 当前频率」：把最高频率也塞进来会把这一列撑成三行。
+          const shortHardware = [
+            cores != null ? `${cores} 核` : "",
+            currentGhz ? `${currentGhz} GHz` : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <Space direction="vertical" size={2}>
+              {placeholder ?? (
+                <RingGauge
+                  percent={percent}
+                  label={
+                    percent === null || percent === undefined
+                      ? "采样中…"
+                      : formatPercent(percent)
+                  }
+                  hint={shortHardware || undefined}
+                />
+              )}
+            </Space>
+          );
+        }
         return (
           <Space direction="vertical" size={2}>
             {placeholder ??
@@ -585,7 +616,7 @@ export function DevicesPage() {
     {
       title: "内存",
       key: "memory",
-      width: 100,
+      width: isWorkbench ? 150 : 100,
       render: (_, record) => {
         const placeholder = metricPlaceholder(record);
         if (placeholder) return placeholder;
@@ -596,6 +627,19 @@ export function DevicesPage() {
           return <Typography.Text type="secondary">采样中…</Typography.Text>;
         }
         const percent = record.metrics.memory_percent;
+        if (isWorkbench) {
+          const used = formatBytes(record.metrics?.memory_used_bytes);
+          const total = formatBytes(record.metrics?.memory_total_bytes);
+          return (
+            <Space direction="vertical" size={2}>
+              <RingGauge
+                percent={percent}
+                label={formatPercent(percent)}
+                hint={used !== "-" && total !== "-" ? `${used} / ${total}` : undefined}
+              />
+            </Space>
+          );
+        }
         return (
           <Space direction="vertical" size={2}>
             <Typography.Text strong style={{ fontSize: 14 }}>
@@ -614,7 +658,7 @@ export function DevicesPage() {
     {
       title: "存储",
       key: "storage",
-      width: 170,
+      width: isWorkbench ? 160 : 170,
       render: (_, record) => {
         const placeholder = metricPlaceholder(record);
         if (placeholder) return placeholder;
@@ -625,6 +669,20 @@ export function DevicesPage() {
         }
         const row = (label: string, item: DeviceStorage | null) => {
           const percent = storagePercent(item);
+          if (isWorkbench) {
+            // 工作台：细条 + 百分比（优化稿的 bar-line）。
+            return (
+              <UsageBar
+                percent={percent}
+                label={label}
+                hint={
+                  item
+                    ? `已用 ${formatBytes(item.used_bytes)} / 共 ${formatBytes(item.total_bytes)}`
+                    : "暂无数据"
+                }
+              />
+            );
+          }
           const detail = item
             ? `已用 ${formatBytes(item.used_bytes)} · 共 ${formatBytes(item.total_bytes)}`
             : "暂无数据";
@@ -669,7 +727,7 @@ export function DevicesPage() {
       title: "最后在线",
       dataIndex: "last_seen",
       key: "last_seen",
-      width: 160,
+      width: isWorkbench ? 134 : 160,
       sorter: true,
       sortOrder: sortBy === "last_seen" ? sortOrder : null,
       render: (value: string | null) => formatTime(value),
@@ -948,8 +1006,8 @@ export function DevicesPage() {
       ) : null}
 
       {selectedUids.length > 0 ? (
-        <Space style={{ marginBottom: 12 }} wrap>
-          <Tag color="blue">已选 {selectedUids.length} 台</Tag>
+        <div className="wb-batchbar">
+          <span className="wb-batch-count">已选 {selectedUids.length} 台</span>
           <Button
             icon={<SafetyOutlined />}
             loading={batchRootMutation.isPending}
@@ -970,7 +1028,7 @@ export function DevicesPage() {
           <Button type="text" onClick={() => setSelectedUids([])}>
             取消选择
           </Button>
-        </Space>
+        </div>
       ) : null}
 
       <div ref={ref} className="table-fill">

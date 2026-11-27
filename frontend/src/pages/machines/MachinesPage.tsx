@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -34,6 +34,7 @@ import {
   ReloadOutlined,
   SafetyOutlined,
   SyncOutlined,
+  WarningOutlined,
 } from "@ant-design/icons";
 
 import {
@@ -55,6 +56,7 @@ import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
 import type { Device, Engine } from "@/api/types";
 import { formatTime } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
+import { useAppTheme } from "@/theme/ThemeProvider";
 
 const KIND_META: Record<
   string,
@@ -514,6 +516,8 @@ export function MachinesPage() {
   const { message, modal } = App.useApp();
   const queryClient = useQueryClient();
   const { ref, height } = useFillHeight<HTMLDivElement>();
+  const { theme } = useAppTheme();
+  const isWorkbench = theme.shell === "workbench";
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Engine | null>(null);
   const [expandedRowKeys, setExpandedRowKeys] = useState<number[]>([]);
@@ -760,7 +764,82 @@ export function MachinesPage() {
 
   return (
     <div className="page-fill">
-      <div className="page-hero">
+      {isWorkbench ? (
+        <>
+          <div className="wb-pagehead">
+            <div className="wb-titles">
+              <div className="wb-title">远程机器</div>
+              <div className="wb-sub">
+                登记本机与远程 agent / SSH 机器；点「查看设备」展开该机器挂载的设备
+              </div>
+            </div>
+            <div className="wb-head-actions">
+              <Button
+                icon={<ReloadOutlined />}
+                loading={enginesQuery.isFetching}
+                onClick={() => void enginesQuery.refetch()}
+              >
+                重新探测
+              </Button>
+              <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+                新增机器
+              </Button>
+            </div>
+          </div>
+          <div className="wb-stats">
+            <div className="wb-stat is-ok">
+              <div className="wb-stat-head">
+                <span className="wb-stat-ico">
+                  <CloudServerOutlined />
+                </span>
+                已连接机器
+              </div>
+              <div className="wb-stat-val">
+                {connectedCount}
+                <small>/ {engines.length} 台</small>
+              </div>
+            </div>
+            <div className="wb-stat">
+              <div className="wb-stat-head">
+                <span className="wb-stat-ico">
+                  <ClusterOutlined />
+                </span>
+                挂载设备总数
+              </div>
+              <div className="wb-stat-val">
+                {engines.reduce((sum, engine) => sum + (engine.device_count ?? 0), 0)}
+                <small>台</small>
+              </div>
+            </div>
+            <div className="wb-stat">
+              <div className="wb-stat-head">
+                <span className="wb-stat-ico">
+                  <SafetyOutlined />
+                </span>
+                已配置密钥
+              </div>
+              <div className="wb-stat-val">
+                {engines.filter((engine) => engine.has_ssh_password).length}
+                <small>台</small>
+              </div>
+            </div>
+            <div className="wb-stat is-warn">
+              <div className="wb-stat-head">
+                <span className="wb-stat-ico">
+                  <WarningOutlined />
+                </span>
+                连接异常
+              </div>
+              <div className="wb-stat-val">
+                {disconnectedCount}
+                <small>台</small>
+              </div>
+            </div>
+          </div>
+        </>
+      ) : null}
+
+      <div className={isWorkbench ? "page-hero is-hidden" : "page-hero"}>
         <div className="page-hero-main">
           <span className="page-hero-icon">
             <CloudServerOutlined />
@@ -816,7 +895,98 @@ export function MachinesPage() {
         />
       ) : null}
 
-      <div ref={ref} className="table-fill machine-table-card">
+      {isWorkbench ? (
+        <div className="wb-machine-grid">
+          {engines.map((engine) => (
+            <Fragment key={engine.id}>
+            <div className="wb-machine">
+              <div className="wb-machine-top">
+                <span className="wb-machine-ico">
+                  <CloudServerOutlined />
+                </span>
+                <span className="wb-machine-name">
+                  <b>{engine.name || engine.host}</b>
+                  <span>
+                    {engine.kind} · {engine.host}:{engine.port}
+                  </span>
+                </span>
+                <Badge
+                  className="wb-machine-badge"
+                  status={
+                    (engineStatusColor[engine.status] ??
+                      "default") as "success" | "default" | "error" | "warning"
+                  }
+                  text={engineStatusLabel[engine.status] ?? engine.status}
+                />
+              </div>
+              <div className="wb-kv">
+                <div>
+                  <label>地址 / 端口</label>
+                  <strong>
+                    {engine.host} : {engine.port}
+                  </strong>
+                </div>
+                <div>
+                  <label>在线设备</label>
+                  <strong>{engine.device_count ?? 0} 台</strong>
+                </div>
+                <div>
+                  <label>认证方式</label>
+                  <strong>
+                    {engine.kind === "ssh"
+                      ? engine.has_ssh_password
+                        ? "共享密钥 + SSH 密码"
+                        : "使用本机 SSH 密钥"
+                      : "本机 adb"}
+                  </strong>
+                </div>
+                <div>
+                  <label>最后探测</label>
+                  <strong>{formatTime(engine.last_seen)}</strong>
+                </div>
+              </div>
+              <div className="wb-machine-foot">
+                <Button
+                  size="small"
+                  onClick={() =>
+                    setExpandedRowKeys((keys) =>
+                      keys.includes(engine.id)
+                        ? keys.filter((id) => id !== engine.id)
+                        : [...keys, engine.id],
+                    )
+                  }
+                >
+                  查看设备
+                </Button>
+                <Button size="small" icon={<EditOutlined />} onClick={() => openEdit(engine)}>
+                  编辑
+                </Button>
+                <Button
+                  size="small"
+                  icon={<ApiOutlined />}
+                  loading={
+                    testMutation.isPending && testMutation.variables === engine.id
+                  }
+                  onClick={() => testMutation.mutate(engine.id)}
+                >
+                  测试连接
+                </Button>
+              </div>
+            </div>
+            {expandedRowKeys.includes(engine.id) ? (
+              <div className="wb-machine-expand">
+                <MachineDevicesPanel engine={engine} />
+              </div>
+            ) : null}
+            </Fragment>
+          ))}
+        </div>
+      ) : null}
+
+      <div
+        ref={ref}
+        className={isWorkbench ? "table-fill is-hidden" : "table-fill machine-table-card"}
+      >
         <Table
           rowKey="id"
           size="small"
