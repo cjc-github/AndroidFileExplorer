@@ -12,7 +12,7 @@ import {
   SunOutlined,
 } from "@ant-design/icons";
 
-import { getDeviceStats, getEngineList } from "@/api";
+import { getDeviceStats, getEngineList, getSettings } from "@/api";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 interface MenuEntry {
@@ -189,6 +189,13 @@ function WorkbenchLayout({ children }: { children: ReactNode }) {
     queryFn: getEngineList,
     staleTime: 15_000,
   });
+  // 后台自动同步间隔（0 = 关闭）。顶栏那颗灯必须反映真实设置，不能写死。
+  const settingsQuery = useQuery({
+    queryKey: ["settings"],
+    queryFn: getSettings,
+    staleTime: 30_000,
+  });
+  const autoSyncSeconds = settingsQuery.data?.auto_sync_seconds ?? 0;
 
   const badges: Record<string, number | undefined> = {
     "/devices": statsQuery.data?.total,
@@ -268,10 +275,22 @@ function WorkbenchLayout({ children }: { children: ReactNode }) {
               onChange={(event) => setKeyword(event.target.value)}
               onPressEnter={submitSearch}
             />
-            <span className="wb-pill">
-              <i />
-              自动刷新
-            </span>
+            <Tooltip
+              title={
+                autoSyncSeconds > 0
+                  ? `后台每 ${autoSyncSeconds} 秒自动发现一次设备`
+                  : "后台自动同步已关闭（可在平台设置里打开）"
+              }
+            >
+              <span
+                className={
+                  autoSyncSeconds > 0 ? "wb-pill" : "wb-pill is-off"
+                }
+              >
+                <i />
+                {autoSyncSeconds > 0 ? `自动刷新 ${autoSyncSeconds}s` : "手动刷新"}
+              </span>
+            </Tooltip>
             <Tooltip title={theme.dark ? "切到浅色工作台" : "切到深色工作台"}>
               <button
                 type="button"

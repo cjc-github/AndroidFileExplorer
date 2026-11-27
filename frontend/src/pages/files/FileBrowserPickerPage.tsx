@@ -19,7 +19,7 @@ import { extractErrorMessage } from "@/api/request";
 import type { Device } from "@/api/types";
 import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
-import { formatTime } from "@/utils/format";
+import { formatServerTime } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
 
 /**
@@ -120,7 +120,7 @@ export function FileBrowserPickerPage() {
       dataIndex: "last_seen",
       key: "last_seen",
       width: 180,
-      render: (value: string | null) => formatTime(value),
+      render: (value: string | null) => formatServerTime(value),
     },
     {
       title: "操作",

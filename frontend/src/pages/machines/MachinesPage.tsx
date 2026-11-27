@@ -54,7 +54,10 @@ import {
 import { extractErrorMessage } from "@/api/request";
 import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
 import type { Device, Engine } from "@/api/types";
-import { formatTime } from "@/utils/format";
+import {
+  formatRelativeTime,
+  formatServerTime,
+} from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
@@ -275,7 +278,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
       dataIndex: "last_seen",
       key: "last_seen",
       width: 160,
-      render: (value: string | null) => formatTime(value),
+      render: (value: string | null) => formatServerTime(value),
     },
     {
       title: "操作",
@@ -712,7 +715,16 @@ export function MachinesPage() {
       dataIndex: "last_seen",
       key: "last_seen",
       width: 170,
-      render: (value: string | null) => formatTime(value),
+      render: (value: string | null) => (
+        <Space direction="vertical" size={0}>
+          <Typography.Text style={{ fontSize: 12 }}>
+            {formatRelativeTime(value)}
+          </Typography.Text>
+          <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+            {formatServerTime(value)}
+          </Typography.Text>
+        </Space>
+      ),
     },
     {
       title: "操作",
@@ -927,8 +939,19 @@ export function MachinesPage() {
                   </strong>
                 </div>
                 <div>
-                  <label>在线设备</label>
-                  <strong>{engine.device_count ?? 0} 台</strong>
+                  <label>
+                    {engine.status === "connected" ? "在线设备" : "上次探到设备"}
+                  </label>
+                  <strong>
+                    {engine.device_count ?? 0} 台
+                    {engine.status === "connected" ? null : (
+                      <Tooltip title="这台机器当前不通，上面的数字是最后一次成功探测的结果">
+                        <ExclamationCircleOutlined
+                          style={{ color: "#d97706", marginLeft: 6 }}
+                        />
+                      </Tooltip>
+                    )}
+                  </strong>
                 </div>
                 <div>
                   <label>认证方式</label>
@@ -942,7 +965,16 @@ export function MachinesPage() {
                 </div>
                 <div>
                   <label>最后探测</label>
-                  <strong>{formatTime(engine.last_seen)}</strong>
+                  <strong>
+                    {formatRelativeTime(engine.last_seen)}
+                    <Typography.Text
+                      type="secondary"
+                      style={{ fontSize: 10.5, fontWeight: 400 }}
+                    >
+                      {" "}
+                      {formatServerTime(engine.last_seen)}
+                    </Typography.Text>
+                  </strong>
                 </div>
               </div>
               <div className="wb-machine-foot">

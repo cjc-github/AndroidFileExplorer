@@ -27,6 +27,7 @@ import {
   AppstoreOutlined,
   ClusterOutlined,
   EditOutlined,
+  ExclamationCircleOutlined,
   FileSearchOutlined,
   InfoCircleOutlined,
   MoreOutlined,
@@ -52,7 +53,12 @@ import type { Device, DevicePage, DeviceStorage } from "@/api/types";
 import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
 import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
-import { formatBytes, formatPercent, formatTime } from "@/utils/format";
+import {
+  formatBytes,
+  formatPercent,
+  formatRelativeTime,
+  formatServerTime,
+} from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { RingGauge, UsageBar } from "@/components/RingGauge";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -183,12 +189,12 @@ function DeviceDetail({ device }: { device: Device }) {
         {
           key: "last_seen",
           label: "最后在线",
-          children: formatTime(device.last_seen),
+          children: formatServerTime(device.last_seen),
         },
         {
           key: "updated",
           label: "更新时间",
-          children: formatTime(device.updated_at),
+          children: formatServerTime(device.updated_at),
         },
         {
           key: "error",
@@ -730,7 +736,28 @@ export function DevicesPage() {
       width: isWorkbench ? 134 : 160,
       sorter: true,
       sortOrder: sortBy === "last_seen" ? sortOrder : null,
-      render: (value: string | null) => formatTime(value),
+      render: (value: string | null, record) => {
+        // 非在线的设备不再被探测（省 adb 调用），所以这个时间是历史值，
+        // 要标出来，否则看起来像刚刚才发生。
+        const stale = record.status !== "online";
+        return (
+          <Space direction="vertical" size={0}>
+            <Typography.Text style={{ fontSize: 12 }}>
+              {formatRelativeTime(value)}
+              {stale ? (
+                <Tooltip title="这台设备当前不在线，这个时间是最后一次探测到它的时间">
+                  <ExclamationCircleOutlined
+                    style={{ color: "#d97706", marginLeft: 6 }}
+                  />
+                </Tooltip>
+              ) : null}
+            </Typography.Text>
+            <Typography.Text type="secondary" style={{ fontSize: 11 }}>
+              {formatServerTime(value)}
+            </Typography.Text>
+          </Space>
+        );
+      },
     },
     {
       title: "操作",

@@ -202,8 +202,13 @@ class RemoteEngineTransport(Transport):
             try:
                 output = self._execute("adb devices -l", timeout=self.command_timeout)
             except TransportError as exc:
+                # The failure must reach the caller: swallowing it here made an
+                # unreachable engine look like "connected, but no devices",
+                # so the machine list showed 已连接 for a machine that was
+                # down. The registry and the engine routes both handle a
+                # raised TransportError (they mark the machine as errored).
                 logger.warning(f"[remote {self.endpoint}] list_devices failed: {exc}")
-                return []
+                raise
             self._reset_failure()
             entries = parse_adb_devices(output)
             for entry in entries:

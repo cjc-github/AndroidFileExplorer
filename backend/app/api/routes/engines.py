@@ -71,6 +71,23 @@ async def create_engine(
     )
     logger.info(f"Engine created id={engine.id} {engine.host}:{engine.port}")
 
+    # Register the machine with the resolver BEFORE probing it, and keep it
+    # registered even when the probe fails.  Otherwise the machine is not in
+    # the resolver map, and every later ``for_engine(engine_id)`` falls back to
+    # the LOCAL transport - so the next refresh would probe the local machine
+    # (which works) and mark this unreachable machine as "connected".
+    resolver.register_engine(
+        engine.id,
+        engine.kind,
+        engine.host,
+        engine.port,
+        engine.token,
+        engine.ssh_username,
+        engine.ssh_password,
+        engine.ssh_port,
+        engine.adb_path,
+    )
+
     try:
         transport = resolver.for_engine(
             engine.id,
@@ -95,17 +112,6 @@ async def create_engine(
 
     engine.device_count = len(devices)
     await registry.update_engine_status(engine.id, "connected")
-    resolver.register_engine(
-        engine.id,
-        engine.kind,
-        engine.host,
-        engine.port,
-        engine.token,
-        engine.ssh_username,
-        engine.ssh_password,
-        engine.ssh_port,
-        engine.adb_path,
-    )
     await db.refresh(engine)
     return BaseResponse.success(
         data=EngineInfo.model_validate(engine),
