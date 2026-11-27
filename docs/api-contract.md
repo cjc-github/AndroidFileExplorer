@@ -467,7 +467,7 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
     "ok": true,
     "path": "/sdcard/hello.txt",
     "size": 26,
-    "stored_at": "/home/test/tcl/AndroidFileExplorer/data/downloads/hello_a1b2c3d4e5f6.txt",
+    "stored_at": "<DATA_DIR>/downloads/hello_a1b2c3d4e5f6.txt",
     "message": ""
   }
 }

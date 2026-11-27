@@ -25,7 +25,7 @@
 | HTTP 客户端 | axios | 1.14.x | 统一请求封装 |
 | 设备侧 agent | Python 标准库 | 3.10+ | `socketserver.ThreadingTCPServer`，零第三方依赖 |
 | 测试 | pytest + pytest-asyncio | 8.x | 200 用例（含假 MDD 服务端） |
-| 前端测试 | vitest + happy-dom | 4.x | 26 用例（请求层 / 工具 / ErrorBoundary / 表格高度） |
+| 前端测试 | vitest + happy-dom | 4.x | 43 用例（请求层 / 工具与时区 / ErrorBoundary / 表格高度 / 主题） |
 | 渲染验证 | Chrome DevTools Protocol + headless chrome | - | 零 npm 依赖的真实浏览器检查 |
 
 **核心设计原则：自包含。** 除本机 `adb` 外不依赖任何外部组件；远程机器上只需

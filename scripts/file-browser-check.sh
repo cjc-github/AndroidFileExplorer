@@ -24,7 +24,9 @@ if [[ ! -f "${CHECKER}" ]]; then
 fi
 
 if [[ -z "${UID_ARG}" ]]; then
-  # Take the first online device from the API.
+  # Take the first ONLINE device from the API.  An offline device cannot
+  # serve any file operation, so falling back to it would produce a wall of
+  # false failures; without an online device the check is simply skipped.
   UID_ARG="$(curl -s "${BASE_URL%/}/../api/v1/devices" 2>/dev/null | python3 -c "
 import json,sys
 try:
@@ -32,12 +34,12 @@ try:
 except Exception:
     devices = []
 online = [d for d in devices if d.get('status') == 'online']
-print((online or devices)[0]['uid'] if (online or devices) else '')
+print(online[0]['uid'] if online else '')
 " 2>/dev/null)"
 fi
 
 if [[ -z "${UID_ARG}" ]]; then
-  echo "[skip] 没有可用设备，跳过文件浏览交互检查"
+  echo "[skip] 没有在线设备，跳过文件浏览交互检查"
   exit 0
 fi
 

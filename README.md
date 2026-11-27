@@ -3,7 +3,7 @@
 Android 设备文件资源 / 文件管理能力：**远程机器连接配置**、**设备资源管理**、**文件浏览**
 三个独立入口，加上设备发现、目录结构浏览、拉取上传、运行状态监控。
 
-本工程参考 `/home/test/tcl/frontend-api` + `/home/test/tcl/platform-api` 中已有的设备模块，
+本工程参考原 `frontend-api` + `platform-api` 工程中已有的设备模块（立项时的代码勘察记录见 `docs/PLAN.md`），
 但只保留**核心能力**（不含登录注册、测试目标、函数分析、运行调度等）。
 
 ## 访问地址
@@ -399,18 +399,20 @@ cd frontend && npm install && cd ..
 
 | 步骤 | 内容 | 通过标准 |
 |---|---|---|
-| 1 | 后端单元 + 集成测试（含 agent、认证、设备标识、文件操作、root 切换、连接池、缓冲读） | 200 passed |
+| 1 | 后端单元 + 集成测试（含 agent、认证、设备标识、文件操作、root 切换、连接池、缓冲读、机器探测状态） | 208 passed |
 | 2 | 后端端到端（TestClient） | 全部通过 |
 | 3 | 后端端到端（真实 uvicorn + 真实 HTTP） | 全部通过 |
 | 4 | 前端类型检查 + 生产构建 | `tsc -b` + `vite build` 通过 |
-| 5 | **真实浏览器逐页渲染检查（5 页）** | 50 项断言全 PASS |
+| 5 | **真实浏览器逐页渲染检查（5 页）** | 全部断言 PASS（CI 的 `render-check` job 也会跑） |
 | 6 | **文件浏览交互检查**（路径直达 / 面包屑 / 越权提示） | 19 项断言全 PASS |
 
-前端另有单元测试：`cd frontend && npm test`（vitest + happy-dom，26 用例：
-格式化工具 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook）。
+前端另有单元测试：`cd frontend && npm test`（vitest + happy-dom，43 用例：
+格式化工具 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary /
+表格高度扣除 hook / 界面风格与主题）。
 
-CI：`.github/workflows/ci.yml` 在 push / PR 上自动跑「后端 pytest + e2e smoke」
-与「前端 vitest + tsc/build」两个 job。
+CI：`.github/workflows/ci.yml` 在 push / PR 上自动跑三个 job——「后端 pytest + e2e smoke」、
+「前端 vitest + tsc/build」、以及「渲染门禁」（真实浏览器逐页断言 DOM）。渲染门禁以前只
+在 `verify.sh` 里跑，所以一条过期断言可以从 2026-11-16 红到 11-27 都没人发现。
 
 带设备场景另跑一轮（`backend/scripts/render_check_with_device.py`）：5 页 54 项断言全 PASS。
 

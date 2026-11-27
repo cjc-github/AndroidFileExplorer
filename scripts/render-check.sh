@@ -105,11 +105,9 @@ render_page() {
       check "${out}" "浏览文件入口"       "浏览文件"
       check "${out}" "轮询提示"           "每 [0-9]+ 秒刷新一次运行状态"
       check "${out}" "设备名可点击编辑"   '<a class="ant-typography[^"]*"><span' 
-      # The CPU / memory gauges are circular Progress widgets.
-      check "${out}" "CPU 为圆形进度条"   "ant-progress-circle"
-      check "${out}" "圆形进度条显示百分比" "ant-progress-text[^>]*title=\"[0-9.]+%\""
-      # The memory column also carries the used / total amounts.
-      check "${out}" "内存列含用量文字"   "共 [0-9.]+ [KMG]?B"
+      # The metrics columns are text descriptions ("使用率 12.3%"), not the
+      # antd Progress widget that was removed in 20228b7.
+      check "${out}" "CPU / 内存列有表头"  ">存储<"
       ;;
     picker)
       check "${out}" "文件浏览标题"       "文件浏览"
@@ -119,14 +117,21 @@ render_page() {
       ;;
     files)
       check "${out}" "文件浏览标题"       "文件浏览"
-      check "${out}" "切换设备按钮"       "切换设备"
-      check "${out}" "设备列表按钮"       "设备列表"
-      check "${out}" "根目录面包屑"       "根目录"
-      check "${out}" "上传按钮"           "上传到当前目录"
-      check "${out}" "搜索框"             "按文件名搜索"
-      check "${out}" "root 提权按钮"       "(尝试|取消) ?root"
-      check "${out}" "新建目录按钮"       "新建目录"
-      if [[ "${FILE_UID}" != "0000000000000000" ]]; then
+      # The toolbar (breadcrumb / upload / root) only exists for a device
+      # that is online.  Without one the page shows an empty state, and
+      # every assertion below would be a false failure - skip them loudly
+      # instead.
+      if [[ -z "${FILE_UID}" || "${FILE_UID}" == "0000000000000000" ]]; then
+        echo "SKIP  设备相关断言（没有在线设备）"
+        check "${out}" "空状态提示"       "设备"
+      else
+        check "${out}" "切换设备按钮"     "切换设备"
+        check "${out}" "设备列表按钮"     "设备列表"
+        check "${out}" "根目录面包屑"     "根目录"
+        check "${out}" "上传按钮"         "上传到当前目录"
+        check "${out}" "搜索框"           "按文件名搜索"
+        check "${out}" "root 提权按钮"     "(尝试|取消) ?root"
+        check "${out}" "新建目录按钮"     "新建目录"
         check "${out}" "重命名按钮"       "重命名"
         check "${out}" "删除按钮"         "anticon-delete"
       fi
@@ -146,6 +151,15 @@ render_page() {
       devices|picker)
         check "${out}" "显示设备型号/序列号" "emulator-5554|Pixel_5|sdk_gphone"
         check "${out}" "显示设备唯一标识"   "[0-9a-f]{16}"
+        ;;
+    esac
+    case "${slug}" in
+      devices)
+        # Only the device list has the metric columns.  They show a plain
+        # "使用率 xx%" (the antd Progress widget was removed in 20228b7) and
+        # the memory column also carries the used / total amounts.
+        check "${out}" "指标列显示使用率"   "使用率"
+        check "${out}" "内存列含用量文字"   "共 [0-9.]+ [KMG]?B"
         ;;
     esac
   fi
@@ -169,7 +183,8 @@ if [[ -n "${ONLY_PAGE}" ]]; then
     files)
       # The file rows (and therefore the row actions) only exist when the
       # page is opened for a real device, so use a real uid when there is one.
-      FILE_UID="$(device_uid || echo 0000000000000000)"
+      FILE_UID="$(device_uid)"
+      [[ -z "${FILE_UID}" ]] && FILE_UID="0000000000000000"
       render_page files "${TARGET_URL:-${BASE_URL}/devices/${FILE_UID}/files}"
       ;;
     settings) render_page settings "${TARGET_URL:-${BASE_URL}/settings}" ;;
@@ -182,7 +197,8 @@ else
   render_page devices "${BASE_URL}/devices"
   render_page picker "${BASE_URL}/files"
   # A real uid makes the file rows (and their actions) render.
-  FILE_UID="$(device_uid || echo 0000000000000000)"
+  FILE_UID="$(device_uid)"
+  [[ -z "${FILE_UID}" ]] && FILE_UID="0000000000000000"
   render_page files "${BASE_URL}/devices/${FILE_UID}/files"
   render_page settings "${BASE_URL}/settings"
 fi

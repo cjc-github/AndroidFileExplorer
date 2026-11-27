@@ -17,6 +17,9 @@
 
 ## 1. 现状勘察结论（证据来源）
 
+> 下面两条路径是**立项当时**的旧工程位置（`/home/test/tcl/...`），本工程后来落在
+> `~/github/AndroidFileExplorer`。这里保留原样作为勘察记录，不随搬迁改动。
+
 - 前端：`/home/test/tcl/frontend-api`，React 19 + Vite 8 + TanStack Router/Query，设备页 `src/pages/device/`（devices / connect / device-file-explorer）。
 - 后端：`/home/test/tcl/platform-api`，FastAPI + SQLModel(SQLite)，设备路由 `app/api/routes/device.py`。
   - 本机设备：`app/services/device.py` 走 `adb` 子进程（`adb -s <target> shell ls -Al`）。

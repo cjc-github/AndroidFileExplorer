@@ -1,11 +1,11 @@
 # 功能点实现清单
 
 > 以真机验证与自动化测试为勾选依据。每个 ✓ 都有对应的验证记录：
-> 真机（192.168.114.130 / emulator-5554）、`pytest`（200 passed）、前端 `vitest`（26 passed）
+> 真机（192.168.114.130 / emulator-5554）、`pytest`（208 passed）、前端 `vitest`（43 passed）
 > 或门禁（`scripts/verify.sh` 六步全绿）。
 > 未勾选项为已知的待实现功能，按优先级排列。
 
-最后更新：2026-11-13 · 前端 vitest 26 passed · 渲染门禁 5 页全 PASS · 布局断言 4 页全 PASS
+最后更新：2026-11-27 · 前端 vitest 43 passed · 后端 pytest 208 passed · 渲染门禁 5 页全 PASS（CI 已纳入）
 
 ---
 
@@ -38,13 +38,13 @@
 ### 3. 运行状态轮询
 
 - [x] 前台按平台设置刷新设备运行状态（默认 3 秒）
-- [x] CPU 使用率（圆形进度条）
+- [x] CPU 使用率（经典外壳为文本描述「使用率 xx%」+ 硬件信息；工作台外壳为环形仪表）
 - [x] CPU 硬件信息：核心数（/proc/cpuinfo）+ 最高频率（cpufreq sysfs，垃圾值防御）+ SoC 平台（ro.board.platform），圆环下方副标题展示，模拟器无有效值时正确留空
 - [x] CPU 实时频率：`scaling_cur_freq` 随指标一起采样，多核取平均，圆环下方显示「当前 / 最高」频率
-- [x] 存储用量：同一次 shell 采集 `/data`、`/sdcard` 的 `df -k`，列表显示用量条，详情抽屉显示已用 / 总量 / 百分比
+- [x] 存储用量：同一次 shell 采集 `/data`、`/sdcard` 的 `df -k`，列表显示已用 / 总量 / 百分比（工作台外壳为细条用量图），详情抽屉显示完整信息
 - [x] 服务端排序：设备名、最后在线按全量数据排序（跨页有效）
 - [x] 设备详情抽屉：完整软硬件属性、指标、存储、root 与时间信息
-- [x] 内存使用率 + 已用 / 总量（圆环下方上下排列）
+- [x] 内存使用率 + 已用 / 总量（经典外壳上下排列；工作台外壳为环形仪表）
 - [x] 指标采集缓存（2.5s TTL，避免重复打设备）
 - [x] 设备品牌 / 型号展示（`getprop` 惰性缓存）
 - [x] root 状态探测缓存（15s TTL，root/unroot 后自动失效，轮询不再每次打设备）
@@ -142,8 +142,8 @@
 
 ## 六、质量保障
 
-- [x] 后端单元 + 集成测试（200 passed，28 个测试文件）
-- [x] 前端单元测试（vitest + happy-dom，26 用例：格式化工具 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook）
+- [x] 后端单元 + 集成测试（208 passed，33 个测试文件）
+- [x] 前端单元测试（vitest + happy-dom，43 用例：格式化工具 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook / 界面风格与主题）
 - [x] 真实 uvicorn + 真实 HTTP 的端到端检查（`live_server_check`）
 - [x] 真实浏览器逐页渲染检查（`render-check`，Chrome headless DOM 断言）
 - [x] 文件浏览交互检查（CDP 真点击：跳转 / 面包屑 / 403 / 新建 / 重命名 / 删除）
@@ -151,7 +151,7 @@
 - [x] `start.sh` / `dev.sh` 启动前自动做环境预检
 - [x] `install-agent.sh` / `deploy_agent.py` 部署前检查远端 `python3`(≥3.10) 与 `adb`
 - [x] 六步门禁一键跑完（`scripts/verify.sh`）
-- [x] CI 流水线（`.github/workflows/ci.yml`：后端 pytest + e2e、前端 vitest + tsc/build）
+- [x] CI 流水线（`.github/workflows/ci.yml`：后端 pytest + e2e、前端 vitest + tsc/build、**渲染门禁**（真实浏览器逐页断言））
 - [x] 请求 ID 日志追踪（后端 `X-Request-ID` 中间件，401 也带 ID）
 - [x] API 可选鉴权（`API_AUTH_TOKEN` + Bearer；下载锚点走 `?token=`）
 - [x] 前端全局 ErrorBoundary（渲染异常兜底页而不是白屏）
