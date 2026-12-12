@@ -423,6 +423,91 @@ body {
   font-size: 11px;
 }
 
+/* 机器弹窗：连接方式卡片 + 禁用字段可读化 */
+.machine-modal .conn-mode-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+}
+
+.machine-modal .conn-mode-card.ant-radio-wrapper {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface-muted);
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    box-shadow 0.2s;
+}
+
+.machine-modal .conn-mode-card.ant-radio-wrapper:hover {
+  border-color: var(--brand);
+}
+
+.machine-modal .conn-mode-card.ant-radio-wrapper-checked {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  box-shadow: 0 0 0 1px var(--brand) inset;
+}
+
+.machine-modal .conn-mode-card .ant-radio {
+  margin-top: 2px;
+}
+
+.machine-modal .conn-mode-card .ant-radio-checked .ant-radio-inner {
+  border-color: var(--brand);
+}
+
+.machine-modal .conn-mode-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.machine-modal .conn-mode-name {
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.machine-modal .conn-mode-card.ant-radio-wrapper-checked .conn-mode-name {
+  color: var(--brand);
+}
+
+.machine-modal .conn-mode-desc {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* 被禁用的输入框（本机机器的固定值）用正常文字色呈现，仅弱化边框 */
+.machine-modal .ant-input[disabled],
+.machine-modal .ant-input-number-disabled .ant-input-number-input {
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+  cursor: not-allowed;
+}
+
+/* 编辑态被锁定的连接方式：整体半透明但保证文字可读 */
+.machine-modal .conn-mode-group .ant-radio-wrapper.ant-radio-wrapper-disabled {
+  opacity: 0.72;
+}
+
+.machine-modal .conn-mode-group .ant-radio-wrapper-disabled .conn-mode-name,
+.machine-modal
+  .conn-mode-group
+  .ant-radio-wrapper-disabled.ant-radio-wrapper-checked
+  .conn-mode-name {
+  color: var(--text);
+}
+
 .machine-devices {
   margin: 2px 8px 10px;
   padding: 14px 16px 16px;

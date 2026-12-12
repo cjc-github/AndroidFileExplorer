@@ -1055,6 +1055,7 @@ export function MachinesPage() {
 
       <Modal
         title={editing ? "编辑机器" : "新增远程机器"}
+        className="machine-modal"
         open={modalOpen}
         onCancel={closeModal}
         onOk={() => form.submit()}
@@ -1105,22 +1106,40 @@ export function MachinesPage() {
             name="host"
             label="主机地址"
             rules={[{ required: true, message: "请输入主机地址" }]}
+            extra={
+              editing?.kind === "local"
+                ? "本机机器走本机 adb，地址固定不可修改"
+                : undefined
+            }
           >
             <Input
               placeholder="例如：192.168.114.130"
               disabled={editing?.kind === "local"}
             />
           </Form.Item>
-          <Form.Item name="connection" label="连接方式" initialValue="agent">
+          <Form.Item
+            name="connection"
+            label="连接方式"
+            initialValue="agent"
+            extra={editing ? "登记后连接方式锁定，不可切换" : undefined}
+          >
             <Radio.Group
               disabled={Boolean(editing)}
-              options={[
-                { value: "agent", label: "部署 agent（MDD 端口）" },
-                { value: "ssh", label: "SSH 直连（无需部署）" },
-              ]}
-              optionType="button"
-              buttonStyle="solid"
-            />
+              className="conn-mode-group"
+            >
+              <Radio value="agent" className="conn-mode-card">
+                <span className="conn-mode-body">
+                  <span className="conn-mode-name">部署 agent（MDD 端口）</span>
+                  <span className="conn-mode-desc">受控设备功能最全，需安装 agent</span>
+                </span>
+              </Radio>
+              <Radio value="ssh" className="conn-mode-card">
+                <span className="conn-mode-body">
+                  <span className="conn-mode-name">SSH 直连（无需部署）</span>
+                  <span className="conn-mode-desc">零部署，凭 SSH 账号密码接入</span>
+                </span>
+              </Radio>
+            </Radio.Group>
           </Form.Item>
 
           {connectionMode === "agent" ? (
@@ -1129,6 +1148,11 @@ export function MachinesPage() {
                 name="port"
                 label="agent 端口"
                 rules={[{ required: true, message: "请输入端口" }]}
+                extra={
+                  editing?.kind === "local"
+                    ? "随本机 adb 配置，不可修改"
+                    : undefined
+                }
               >
                 <InputNumber
                   min={1}
