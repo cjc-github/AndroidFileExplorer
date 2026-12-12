@@ -16,6 +16,8 @@ rem so change that proxy too if you move SERVER_PORT.
 chcp 65001 >nul
 setlocal EnableExtensions
 
+rem %~dp0 is destroyed by the `shift` loop below (it moves %0), so cache it.
+set "SCRIPTDIR=%~dp0"
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
 set "CODE=0"
@@ -67,7 +69,7 @@ rem ============================================================
 rem :DO_START 自身会先停旧的，这里不再重复停止
 :DO_START
 rem ---- 环境自检（与服务相同的 nopause 模式，不额外暂停）----
-call "%~dp0check-env.bat" nopause
+call "%SCRIPTDIR%check-env.bat" nopause
 if errorlevel 1 (
   echo [error] 环境自检未通过，启动中止。
   set "CODE=1"
