@@ -278,18 +278,76 @@ body {
   color: var(--brand-hover);
 }
 
-/* Settings page: the whole stack of cards scrolls inside the content area
-   while each card's title bar stays pinned to the top as you scroll. */
-.settings-scroll {
+/* Settings page: two-pane layout. Left rail is the section menu, right
+   pane shows the active section's card; panes stay mounted (CSS-hidden)
+   so unsaved form edits survive switching. */
+.settings-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
+}
+
+.settings-panel {
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-y: auto;
 }
 
-/* 卡片被 antd <Space> 包进了 .ant-space-item，`> .ant-card` 这类直接子
-   选择器选不中，会让 top 落空（标题栏随内容滚走）。这里统一让每张卡片的
-   标题栏吸在滚动容器顶部：后一张滚上来时会自然盖住前一张。 */
-.settings-scroll .ant-card-head {
+/* 左栏区块菜单：卡片式侧栏，激活项用主题品牌色高亮，四套界面风格通用。 */
+.settings-nav {
+  flex: none;
+  width: 200px;
+  align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+}
+
+.settings-nav-item {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 22px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.settings-nav-item:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.settings-nav-item:focus-visible {
+  outline: 1px solid var(--brand);
+}
+
+.settings-nav-item.is-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.settings-pane {
+  display: none;
+}
+
+.settings-pane.is-active {
+  display: block;
+}
+
+/* 右栏内容较长时面板自身滚动，卡片标题栏吸在面板顶部。 */
+.settings-layout .ant-card-head {
   position: sticky;
   top: 0;
   z-index: 2;
@@ -1037,7 +1095,7 @@ body {
 
 .wb-content > .page-fill,
 .wb-content > .page-scroll,
-.wb-content > .settings-scroll {
+.wb-content > .settings-layout {
   flex: 1;
   min-height: 0;
 }

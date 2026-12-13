@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -19,6 +20,15 @@ import { extractErrorMessage } from "@/api/request";
 import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { THEMES, type ThemeKey } from "@/theme/themes";
 import { useAppTheme } from "@/theme/ThemeProvider";
+
+const SECTIONS = [
+  { key: "general", label: "平台设置" },
+  { key: "theme", label: "界面风格" },
+  { key: "environment", label: "环境自检" },
+  { key: "archive", label: "设计稿存档" },
+] as const;
+
+type SectionKey = (typeof SECTIONS)[number]["key"];
 
 export function SettingsPage() {
   const { message } = App.useApp();
@@ -43,9 +53,36 @@ export function SettingsPage() {
   const [form] = Form.useForm();
   const values = settingsQuery.data;
 
+  // 左右两栏（方案 A）：左栏是区块标题菜单，右栏显示对应的具体实现。
+  // 四个 pane 常驻挂载、仅用 CSS 隐藏，切换时未保存的表单编辑不丢失。
+  const [activeSection, setActiveSection] = useState<SectionKey>("general");
+
   return (
-    <div className="settings-scroll">
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
+    <div className="settings-layout">
+      <nav className="settings-nav" aria-label="设置页区块导航">
+        {SECTIONS.map((section) => (
+          <button
+            key={section.key}
+            type="button"
+            className={
+              activeSection === section.key
+                ? "settings-nav-item is-active"
+                : "settings-nav-item"
+            }
+            onClick={() => setActiveSection(section.key)}
+          >
+            {section.label}
+          </button>
+        ))}
+      </nav>
+      <div className="settings-panel">
+      <div
+        className={
+          activeSection === "general"
+            ? "settings-pane is-active"
+            : "settings-pane"
+        }
+      >
       <Card
         title="平台设置"
         loading={settingsQuery.isLoading}
@@ -110,6 +147,12 @@ export function SettingsPage() {
         ) : null}
       </Card>
 
+      </div>
+      <div
+        className={
+          activeSection === "theme" ? "settings-pane is-active" : "settings-pane"
+        }
+      >
       <Card
         title="界面风格"
         extra={<Tag color={theme.dark ? "purple" : "blue"}>{theme.dark ? "深色" : "浅色"}</Tag>}
@@ -148,6 +191,14 @@ export function SettingsPage() {
         </Space>
       </Card>
 
+      </div>
+      <div
+        className={
+          activeSection === "environment"
+            ? "settings-pane is-active"
+            : "settings-pane"
+        }
+      >
       <Card
         title="环境自检"
         loading={environmentQuery.isLoading}
@@ -228,6 +279,14 @@ export function SettingsPage() {
         ) : null}
       </Card>
 
+      </div>
+      <div
+        className={
+          activeSection === "archive"
+            ? "settings-pane is-active"
+            : "settings-pane"
+        }
+      >
       <Card
         title="设计稿存档"
         extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>只读参照</Typography.Text>}
@@ -249,7 +308,8 @@ export function SettingsPage() {
           </Button>
         </Space>
       </Card>
-      </Space>
+      </div>
+      </div>
     </div>
   );
 }
