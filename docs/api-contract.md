@@ -115,7 +115,8 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 }
 ```
 
-`device_count` 是该机器上已注册的设备数。
+`device_count` 是该机器上已注册的设备数；机器 `status != "connected"`（探测失败/离线）时
+该数字是**最后一次成功探测**的历史值——前端据此显示「上次探到设备 N 台」并加橙色角标。
 
 ### `POST /api/v1/engines`
 
@@ -134,8 +135,10 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 { "detail": "该机器已登记: 192.168.114.130:12345（remote）" }
 ```
 
-登记后立即探测该机器的 ADB server。探测失败**不会回滚登记**，`message` 说明原因，
-`data.status` 变为 `error`。
+登记后立即探测该机器的 ADB server。机器在探测**前**就已写入传输解析器
+（`resolver.register_engine`），探测失败也保留该注册——否则后续请求查不到
+该机器会**回落到本机传输**，本机 adb 正常时这台打不通的机器反而显示「已连接」。
+探测失败**不会回滚登记**，`message` 说明原因，`data.status` 变为 `error`。
 
 ### `PATCH /api/v1/engines/{engine_id}`
 

@@ -5,7 +5,7 @@
 > 或门禁（`scripts/verify.sh` 六步全绿）。
 > 未勾选项为已知的待实现功能，按优先级排列。
 
-最后更新：2026-11-27 · 前端 vitest 43 passed · 后端 pytest 208 passed · 渲染门禁 5 页全 PASS（CI 已纳入）
+最后更新：2026-12-12 · 前端 vitest 43 passed · 后端 pytest 208 passed · 渲染门禁 5 页全 PASS（CI 已纳入）
 
 ---
 
@@ -142,8 +142,10 @@
 
 ## 六、质量保障
 
-- [x] 后端单元 + 集成测试（208 passed，33 个测试文件）
+- [x] 后端单元 + 集成测试（208 passed，30 个测试文件）
 - [x] 前端单元测试（vitest + happy-dom，43 用例：格式化工具 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook / 界面风格与主题）
+- [x] 机器状态不再谎报「已连接」：探测失败统一抛异常标 `error`（`list_devices` 不再吞错返回空列表；机器先写入连接缓存，失败也保留，不回落到本机传输），设备数显示历史值并加橙色角标说明
+- [x] 时区修复：服务器时间戳按 UTC 解析（`parseServerDate` / `formatServerTime`），不再整体偏移 8 小时；设备侧文件时间保持设备本地时间
 - [x] 真实 uvicorn + 真实 HTTP 的端到端检查（`live_server_check`）
 - [x] 真实浏览器逐页渲染检查（`render-check`，Chrome headless DOM 断言）
 - [x] 文件浏览交互检查（CDP 真点击：跳转 / 面包屑 / 403 / 新建 / 重命名 / 删除）

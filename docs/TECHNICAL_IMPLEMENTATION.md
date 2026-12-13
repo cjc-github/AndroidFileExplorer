@@ -24,7 +24,7 @@
 | 路由 | @tanstack/react-router | 1.x | 6 条路由（代码式路由） |
 | HTTP 客户端 | axios | 1.14.x | 统一请求封装 |
 | 设备侧 agent | Python 标准库 | 3.10+ | `socketserver.ThreadingTCPServer`，零第三方依赖 |
-| 测试 | pytest + pytest-asyncio | 8.x | 200 用例（含假 MDD 服务端） |
+| 测试 | pytest + pytest-asyncio | 8.x | 208 用例（含假 MDD 服务端、机器探测状态） |
 | 前端测试 | vitest + happy-dom | 4.x | 43 用例（请求层 / 工具与时区 / ErrorBoundary / 表格高度 / 主题） |
 | 渲染验证 | Chrome DevTools Protocol + headless chrome | - | 零 npm 依赖的真实浏览器检查 |
 
@@ -229,6 +229,13 @@ cat /proc/loadavg >/dev/null
   （`device→online`、`unauthorized→unauthorized`、`offline/bootloader/recovery→offline`）；
   同步时消失的设备标记 `offline`（不删除）；机器同步失败 → 引擎行记 `error`。
 
+  **失败必须到达调用方**：`RemoteEngineTransport.list_devices` 对连接失败
+  **抛 `TransportError`**（历史实现 `return []` 把打不通的机器伪装成
+  「connected，只是没设备」，机器列表因而显示「已连接」）；local_adb /
+  ssh_adb 本来抛异常，三者行为现已一致。机器探测/同步失败 → `status=error`
+  + `last_error`，且 `device_count` 保留**最后一次成功探测**的值
+  （历史值，前端据此标「上次探到设备 N 台」）。
+
 ### 3.7 远程传输 + MDD 协议（`remote_engine.py` + `mdd_client.py` + `agent_protocol.py`）
 
 **信封格式（agent_protocol.py）**——agent 把命令结果包成：
@@ -292,6 +299,9 @@ cat /proc/loadavg >/dev/null
 - **`transport_resolver.py`**：`engine_id → Transport` 的工厂 + 缓存。
   解析顺序：显式 host/port（登记前探测）→ 已登记映射 → 本机兜底；
   `127.0.0.1:5037` 直接映射本机传输；远程实例按 `(host,port)` 缓存复用。
+  **登记即注册**：`create_engine` 在探测**前**就把机器写入 resolver 映射
+  （探测失败也保留）——否则 `for_engine(engine_id)` 查不到该机器会
+  **回落本机传输**，本机 adb 正常时这台打不通的机器反而被标「已连接」。
   删除/编辑机器时 `drop_engine` 会注销映射并关闭旧连接，避免继续使用旧密钥。
 - **`preflight.py`**：环境自检（Python / 后端依赖 / asyncssh / adb / 数据目录）。
   启动时只记录 warning；`adb`、`asyncssh` 属于可选能力，缺失不会阻止后端启动。
@@ -323,7 +333,9 @@ cat /proc/loadavg >/dev/null
 ### 3.10 API 路由层
 
 **engines（`/api/v1/engines`）**：列表（附每机设备数、`has_ssh_password` 布尔）；
-新增机器**先登记后探测**，探测失败不回滚（返回「机器已登记，但探测失败」）；
+新增机器**先登记后探测**：探测**前**即写入 resolver（失败也保留，避免回落
+本机传输被误标「已连接」）；探测失败不回滚登记，`status=error`、`last_error`
+记录原因（返回「机器已登记，但探测失败」）；
 `PATCH /{id}` 编辑名称/地址/端口/密钥/SSH 凭据/adb 路径，保留设备记录，密钥与
 密码留空表示不修改，保存后关闭旧 transport 并用新配置重新探测；`test` 现场探测
 回设备数；删除级联删设备记录并清理 transport 缓存，`kind=local` 拒绝删除；
@@ -428,6 +440,13 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
 - `unwrap`：拆 `BaseResponse` 信封，`code !== 200` 抛 message。
 - `isPermissionError`：正则 `/权限|permission denied|root|unauthorized/i`，
   文件页据此切换「尝试 root」引导 UI。
+- **服务端时间戳时区工具**（`utils/format.ts`）：后端按 UTC 存储、序列化为
+  **不带时区**的 ISO 串，浏览器若按本地时区解析会整体偏移（东八区早 8 小时，
+  「刚刚」变「8 小时前」）。`parseServerDate` 对无时区串补 `Z` 按 UTC 解析
+  （已带时区的串原样解析），`formatServerTime` 输出「UTC 瞬间 → 浏览器本地
+  时区」的绝对时间，`formatRelativeTime` 输出「N 秒/分钟/小时前」相对时间。
+  **设备侧文件时间（`modified_at`）语义不同**——是设备本地时间，保持原样
+  不做 UTC 重解释。
 
 ### 4.3 页面逻辑
 
@@ -468,6 +487,14 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
   - **批量下载**：多选后调用 `/archive-selection` 打包 zip，显示进度并可取消。
 - **MachinesPage**：机器编辑（保留设备记录、密钥/密码留空不修改）、SSH 密码
   状态展示、按行测试连接 loading、错误态、首屏 loading。
+  机器卡片在通道异常时把「在线设备 N 台」改为「**上次探到设备 N 台**」+
+  橙色角标（Tooltip：这台机器当前不通，数字是最后一次成功探测的结果）；
+  「最后探测」显示相对时间 + 绝对时间两行。
+- **设备表时间与历史值标注**：「最后在线」列改为相对时间 + 绝对时间两行；
+  **非在线设备**的 last_seen 是历史值（离线设备不再被探测），行内加橙色
+  角标说明「这台设备当前不在线，这个时间是最后一次探测到它的时间」。
+- **顶栏自动刷新灯**：`AppLayout` 通过 `getSettings` 读取真实后台同步间隔，
+  关闭时显示「手动刷新」（灰灯）而不是写死绿灯。
 - **SettingsPage**：平台设置 + 环境自检卡片（状态/修复命令/重新检查）。
 
 ### 4.4 满屏布局与表格高度（`styles.css` + `hooks/useFillHeight.ts`）
@@ -567,10 +594,10 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
 
 | 层 | 手段 | 说明 |
 |---|---|---|
-| 后端单测/集成 | `backend/tests/`（200 用例，28 个文件） | 覆盖：agent 协议与认证、信封解包、MDD 缓冲读、连接池并发、设备标识稳定性、文件操作、路径安全、root 切换、指标差分、迁移、鉴权、请求 ID、传输服务 |
+| 后端单测/集成 | `backend/tests/`（208 用例，30 个文件） | 覆盖：agent 协议与认证、信封解包、MDD 缓冲读、连接池并发、设备标识稳定性、文件操作、路径安全、root 切换、指标差分、迁移、鉴权、请求 ID、传输服务、机器探测状态 |
 | 假件隔离 | `tests/fake_mdd_server.py`、假 Transport、计数假引擎 | 真实设备不可达环境下的完整链路验证 |
 | 后端 e2e | `backend/scripts/e2e_demo.py`（TestClient）+ `live_server_check.py`（真 uvicorn + 真 HTTP） | 两级端到端 |
-| **前端单测** | `npm test`（vitest + happy-dom，零额外 runtime 依赖） | format 工具、请求层错误提取、`?token=` 引导、ErrorBoundary 行为、表格高度扣除（表头/分页不计入 `scroll.y`） |
+| **前端单测** | `npm test`（vitest + happy-dom，零额外 runtime 依赖） | format 工具（含 parseServerDate / formatServerTime / formatRelativeTime 时区用例）、请求层错误提取、`?token=` 引导、ErrorBoundary 行为、表格高度扣除（表头/分页不计入 `scroll.y`） |
 | 前端门禁 | `tsc -b && vite build` | 类型 + 构建 |
 | **真实浏览器渲染检查** | `scripts/render-check.sh`（headless chrome `--dump-dom`，零 npm 依赖） | 断言 `#root` 有实际内容——构建通过 ≠ 页面能渲染 |
 | **真实交互检查** | `scripts/file-browser-check.mjs`（Chrome DevTools Protocol 直连） | 填路径 → 跳转 → 点面包屑 → 看到权限告警 |
