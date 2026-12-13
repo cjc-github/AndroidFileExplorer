@@ -160,6 +160,11 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 保存后会清理旧 transport 缓存并按新配置重新探测。地址改成已登记的另一台机器返回 **400**。
 `GET /api/v1/engines` 的 `has_ssh_password` 字段只返回布尔值，**不回显密码**。
 
+**连接方式（`kind`）不在可编辑字段中，登记后锁定**：请求体不含 `kind`，PATCH 无法把
+agent 机器改成 SSH 直连或反之；前端编辑弹窗也会把连接方式单选禁用并提示
+「登记后连接方式锁定，不可切换」。本机（`kind=local`）机器的主机地址与端口同样
+不可修改。
+
 ### `POST /api/v1/engines/{engine_id}/test`
 
 现场探测该机器，返回探测到的设备数。

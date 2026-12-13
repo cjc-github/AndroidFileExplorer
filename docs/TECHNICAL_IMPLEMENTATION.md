@@ -486,7 +486,12 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
     （目录递归），失败项保留选中并逐项展示原因；换路径/搜索时清空选择。
   - **批量下载**：多选后调用 `/archive-selection` 打包 zip，显示进度并可取消。
 - **MachinesPage**：机器编辑（保留设备记录、密钥/密码留空不修改）、SSH 密码
-  状态展示、按行测试连接 loading、错误态、首屏 loading。
+  状态展示、按行测试连接 loading、错误态、首屏 loading。新增机器弹窗的连接
+  方式是**双卡片单选**（`conn-mode-card`：agent「部署 agent（MDD 端口）」/ SSH
+  「SSH 直连（无需部署）」，各带副标题说明）；**编辑时连接方式锁定禁用**
+  （提示「登记后连接方式锁定，不可切换」——`devices.ts` 的 `EngineUpdate`
+  schema 不含 `kind`，PATCH 契约层面本就改不了接入方式）；本机（local）的
+  主机地址与 agent 端口同样禁用：「本机机器走本机 adb，地址固定不可修改」。
   机器卡片在通道异常时把「在线设备 N 台」改为「**上次探到设备 N 台**」+
   橙色角标（Tooltip：这台机器当前不通，数字是最后一次成功探测的结果）；
   「最后探测」显示相对时间 + 绝对时间两行。
