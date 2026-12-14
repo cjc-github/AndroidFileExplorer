@@ -11,9 +11,10 @@ import {
   Space,
   Switch,
   Tag,
+  Tooltip,
   Typography,
 } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { ExclamationCircleFilled, ReloadOutlined } from "@ant-design/icons";
 
 import { getSettings, updateSettings } from "@/api";
 import { extractErrorMessage } from "@/api/request";
@@ -250,15 +251,37 @@ export function SettingsPage() {
                       可选
                     </Typography.Text>
                   ) : null}
+                  {!item.ok ? (
+                    <Tooltip
+                      title={item.message}
+                      styles={{
+                        body: {
+                          whiteSpace: "pre-wrap",
+                          wordBreak: "break-word",
+                          maxHeight: 260,
+                          overflowY: "auto",
+                        },
+                      }}
+                      overlayStyle={{ maxWidth: 480 }}
+                    >
+                      <ExclamationCircleFilled
+                        aria-label={`${item.label}：${item.message}`}
+                        style={{
+                          color: item.required ? "#ff4d4f" : "#faad14",
+                          fontSize: 14,
+                          cursor: "help",
+                        }}
+                      />
+                    </Tooltip>
+                  ) : null}
                 </Space>
-                <div>
-                  <Typography.Text
-                    type={item.ok ? "secondary" : "danger"}
-                    style={{ fontSize: 12 }}
-                  >
-                    {item.message}
-                  </Typography.Text>
-                </div>
+                {item.ok ? (
+                  <div>
+                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                      {item.message}
+                    </Typography.Text>
+                  </div>
+                ) : null}
                 {!item.ok && item.fix ? (
                   <Typography.Text
                     code
