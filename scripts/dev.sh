@@ -5,7 +5,9 @@
 #   ./scripts/dev.sh backend      # only the backend
 #   ./scripts/dev.sh frontend     # only the frontend
 #
-# Both services bind 0.0.0.0 so they are reachable from other machines.
+# Both services bind 0.0.0.0 so they are reachable from other machines; the
+# Vite config hides Network URLs that no other machine can reach (loopback
+# aliases, docker bridges, etc).
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
