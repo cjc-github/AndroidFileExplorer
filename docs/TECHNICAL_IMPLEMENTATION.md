@@ -338,7 +338,9 @@ cat /proc/loadavg >/dev/null
 记录原因（返回「机器已登记，但探测失败」）；
 `PATCH /{id}` 编辑名称/地址/端口/密钥/SSH 凭据/adb 路径，保留设备记录，密钥与
 密码留空表示不修改，保存后关闭旧 transport 并用新配置重新探测；`test` 现场探测
-回设备数；删除级联删设备记录并清理 transport 缓存，`kind=local` 拒绝删除；
+回设备数；删除级联删设备记录并清理 transport 缓存（本机也可删：写入
+`settings.local_engine_deleted` 墓碑，`ensure_local_engine` 见墓碑不再创建，
+`_sync_all_machines` 在无本机行时跳过本机同步）；
 **`(kind, host, port)` 唯一索引** + API 层重复登记 400（「该机器已登记」），
 启动时 `init_db` 自动去重旧数据（保留最老行、设备重新指向存活行）。
 
@@ -456,10 +458,22 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
   R3）；首载与每 30 秒做一次全量同步（离线设备可自动恢复），其余轮询走轻量查询；
   支持按名称/型号/序列号/UID 过滤与排序；CPU/内存 `Progress` 圆环，离线/异常
   显示对应状态而不是「采样中…」；行级 loading 按当前 uid 区分；批量 root 逐台
-  返回失败原因；设备名行内改名（`PATCH`）；行内「浏览文件」跳转，其余操作
-  （详情 / root 切换 / 连接 / 断开）收进行内 ⋮ 菜单，行操作 pending 时对应
+  返回失败原因；设备名行内改名（`PATCH`）；是否 root 从设备名旁拆成独立
+  「Root」列（是/否，纯文字无边框）；新增「来源」列，用 `getEngineList()`
+  按 `engine_id` 映射所属机器名称，悬浮 Tooltip 显示连接类别（直连 / 中间服务 / SSH）
+  与 `host:port`；状态列用圆点 + 文案（`Badge`）而不是带框 `Tag`；
+  行内「浏览文件」为无边框文字链接（`type="link"`），其余操作
+  （详情 / root 切换 / 连接 / 断开）收进行内无边框 ⋮ 菜单，行操作 pending 时对应
   菜单项禁用；表列经 2026-11-13 精简（去「错误」「Root」列，列宽 1760 → 1310，
   1440 屏无横向滚动），错误信息入口保留在详情抽屉。
+- **设备计数口径**：`engine.device_count` 与探测接口统一用 `count_unique_devices`
+  按 `build_device_uid`（hardware_id 优先）去重，SSH/agent 上同一台设备同时以
+  `emulator-5554` 和 `127.0.0.1:5555` 出现时只计 1 台，避免机器列表设备数（2）
+  与展开面板 / 设备页总数（1）不一致；前端连接新设备成功后会同时失效
+  `["devices"]` 与 `["engines"]`，设备数和面板立即刷新而不等 5s 轮询。
+- **FileBrowserPickerPage**：设备选择表与设备资源页共用 `DeviceSourceCell`
+  展示「来源」列（同样用 `getEngineList()` 的 `engine_id → 机器名` 映射，
+  Tooltip 显示连接类别 + `host:port`），随列表每 `max(pollMs, 15s)` 刷新机器表。
 - **FileBrowserPage**：
   - 状态三元组 `path / pathInput / searchMode+keyword`；点击导航与手输路径双向同步。
   - **路径与搜索词同步进 URL**（`validateSearch`）：分享链接直达同一目录、
@@ -494,7 +508,31 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
   主机地址与 agent 端口同样禁用：「本机机器走本机 adb，地址固定不可修改」。
   机器卡片在通道异常时把「在线设备 N 台」改为「**上次探到设备 N 台**」+
   橙色角标（Tooltip：这台机器当前不通，数字是最后一次成功探测的结果）；
-  「最后探测」显示相对时间 + 绝对时间两行。
+  「最后探测」上行绝对时间、下行相对时间两行。主表用 `scroll.x = 1040` 作为
+  最小宽度：宽屏时 6 个数据列不设固定 `width`、自动均分撑满卡片；窄屏时
+  只在表体内部横向滚动，`操作` 列 `fixed: "right"` 吸在表格最右侧始终可点；
+  单元格 `overflow-wrap: anywhere`，长名称 / 主机地址自动折行，操作按钮保持单行。
+  主表新增「连接类别」列（`KIND_META`：local→直连、ssh→SSH、remote→中间服务，
+  仅渲染无边框 / 无语义色的纯文字，通道说明与 SSH 认证方式收进悬浮 Tooltip）；
+  设备数也改为无边框纯数字。机器状态 UI 只呈现「在线 / 离线」：
+  `connected` 才算在线（绿色文字），`disconnected / error / unknown` 统一显示
+  离线（灰色文字），不画圆点；`last_error` 收进离线气泡 Tooltip。地址列去掉
+  复制图标（`copyable`），整段地址可点击复制（`navigator.clipboard`，不可用时
+  回退 `execCommand`）并提示「复制成功」。行操作编辑 / 测试连接 / ⋮ 均用
+  `type="text"` 无边框图标按钮 + Tooltip。行首展开后的内嵌设备表用
+  `scroll.x = 760`（`MACHINE_DEVICES_MIN_WIDTH`）作为最小宽度：宽屏铺满面板、
+  设备 / 状态 / 系统 / 最后在线四列不设固定宽度自动均分；操作列
+  `fixed: "right"` 宽 160 吸在表格最右侧，窄屏在面板内横向滚动始终可点；
+  单元格 `overflow-wrap: anywhere`，长设备名 / 状态自动折行，操作按钮单行。
+  内嵌设备表最大高度 240px（`scroll.y = 240` + `.machine-devices .ant-table-body { min-height:0; max-height:240px }`）：
+  设备少时表体按内容自适应收缩，设备过多时才封顶 240px 并在面板内纵向滚动；
+  面板与表格均 `min-width:0; max-width:100%`，窄屏横向滚动也限制在面板内部，
+  不会把远程机器页面撑出横 / 纵向滚动条。主表分页默认每页 10 条
+  （10/20/50/100 可切换），展开面板跟随所在机器行。
+- **设备表紧凑列宽**：新增来源列后 11 列在 1440 宽仍要铺满不横向滚动；
+  `DevicesPage` 表格挂 `devices-table` class，用比 antd 生成样式更高优先级的
+  `.devices-table.ant-table-wrapper .ant-table.ant-table-small ...` 选择器把单元格
+  左右内边距从 8px 收到 4px，并同步收窄 CPU / 内存 / 最后在线等列宽。
 - **设备表时间与历史值标注**：「最后在线」列改为相对时间 + 绝对时间两行；
   **非在线设备**的 last_seen 是历史值（离线设备不再被探测），行内加橙色
   角标说明「这台设备当前不在线，这个时间是最后一次探测到它的时间」。
