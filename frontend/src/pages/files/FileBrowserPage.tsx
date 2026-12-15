@@ -40,6 +40,7 @@ import {
 import {
   changeDevicePermissions,
   copyOnDevice,
+  downloadDeviceArchive,
   downloadDeviceFile,
   downloadSelectionArchive,
   getDeviceDetail,
@@ -294,17 +295,40 @@ export function FileBrowserPage() {
     }
   };
 
-  const downloadArchive = (directory: string) => {
-    const token = getApiToken();
-    const url = `/api/v1/devices/${uid}/files/archive?path=${encodeURIComponent(directory)}${token ? `&token=${encodeURIComponent(token)}` : ""}`;
-    const name = directory.replace(/\/$/, "").split("/").pop() || "root";
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `${name}.zip`;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    message.info("正在服务端打包目录，完成后浏览器会开始下载");
+  const downloadArchive = async (directory: string) => {
+    if (downloading) {
+      message.warning("请等待当前下载完成或取消");
+      return;
+    }
+    const baseName = directory.replace(/\/$/, "").split("/").pop() || "root";
+    const filename = `${baseName}.zip`;
+    setDownloading(true);
+    setDownloadState({ name: filename, percent: 0 });
+    const controller = new AbortController();
+    downloadAbortRef.current = controller;
+    try {
+      const response = await downloadDeviceArchive(uid, directory, {
+        signal: controller.signal,
+        onDownloadProgress: (event) => {
+          const percent = event.total
+            ? Math.round((event.loaded * 100) / event.total)
+            : 0;
+          setDownloadState((previous) =>
+            previous ? { ...previous, percent } : previous,
+          );
+        },
+      });
+      saveBlob(response.data, filename);
+      message.success(`已下载 ${filename}`);
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        message.error(await extractErrorMessageAsync(error));
+      }
+    } finally {
+      downloadAbortRef.current = null;
+      setDownloading(false);
+      setDownloadState(null);
+    }
   };
 
   const downloadViaAnchor = (record: FileItem) => {
@@ -765,15 +789,23 @@ export function FileBrowserPage() {
       className: "file-actions-cell",
       render: (_, record) => (
         <Space size={4}>
-          <Button
-            size="small"
-            icon={<CloudDownloadOutlined />}
-            disabled={record.is_dir}
-            loading={downloading && downloadState?.name === record.name}
-            onClick={() => pullToBrowser(record)}
-          >
-            下载
-          </Button>
+          <Tooltip title={record.is_dir ? "下载文件夹（自动打包为 zip）" : "下载文件"}>
+            <Button
+              size="small"
+              icon={<CloudDownloadOutlined />}
+              loading={
+                downloading &&
+                downloadState?.name ===
+                  (record.is_dir ? `${record.name}.zip` : record.name)
+              }
+              onClick={() => {
+                if (record.is_dir) void downloadArchive(record.path);
+                else pullToBrowser(record);
+              }}
+            >
+              下载
+            </Button>
+          </Tooltip>
           <Tooltip title="重命名或移动到其它目录">
             <Button
               size="small"
@@ -798,7 +830,7 @@ export function FileBrowserPage() {
               onClick: ({ key }) => {
                 if (key === "preview") void openPreview(record);
                 if (key === "copy") openCopy(record);
-                if (key === "archive") downloadArchive(record.path);
+                if (key === "archive") void downloadArchive(record.path);
                 if (key === "permissions") openPermissions(record);
               },
             }}
@@ -934,7 +966,7 @@ export function FileBrowserPage() {
             <Button
               icon={<CloudDownloadOutlined />}
               disabled={controlsDisabled || searchMode}
-              onClick={() => downloadArchive(path)}
+              onClick={() => void downloadArchive(path)}
             >
               打包目录
             </Button>

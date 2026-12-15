@@ -204,6 +204,23 @@ export const downloadSelectionArchive = (
     },
   );
 
+/** Download a device directory as a zip blob (progress / error feedback). */
+export const downloadDeviceArchive = (
+  uid: string,
+  path: string,
+  options?: {
+    signal?: AbortSignal;
+    onDownloadProgress?: (event: AxiosProgressEvent) => void;
+  },
+) =>
+  request.get<Blob>(`/devices/${uid}/files/archive`, {
+    params: { path },
+    responseType: "blob",
+    timeout: 0,
+    signal: options?.signal,
+    onDownloadProgress: options?.onDownloadProgress,
+  });
+
 /** Download a device file as a blob (used for progress / error feedback). */
 export const downloadDeviceFile = (
   uid: string,
