@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class EngineCreate(BaseModel):
@@ -277,6 +277,36 @@ class AdbConnectRequest(BaseModel):
 
     port: int = Field(default=5555, ge=1, le=65535)
     """TCP port of the device's adbd; 5555 is the classic `adb tcpip` port."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def split_ip_and_port(cls, data):
+        """Accept ``ip:port`` / ``[ipv6]:port`` pasted into the ip field.
+
+        The UI has separate fields, but operators often paste a full address
+        (including a Chinese full-width colon). Split it before field
+        validation so ``adb connect`` gets a clean host + port pair.
+        """
+        if not isinstance(data, dict):
+            return data
+        raw = data.get("ip")
+        if not isinstance(raw, str):
+            return data
+        cleaned = raw.strip().replace("：", ":")
+        host, extracted_port = cleaned, None
+        if cleaned.startswith("[") and "]:" in cleaned:
+            bracket_host, port_part = cleaned[1:].rsplit("]:", 1)
+            if port_part.isdigit():
+                host, extracted_port = bracket_host, int(port_part)
+        elif cleaned.count(":") == 1:
+            maybe_host, port_part = cleaned.split(":", 1)
+            if port_part.isdigit():
+                host, extracted_port = maybe_host, int(port_part)
+        if extracted_port is not None:
+            data = {**data, "ip": host, "port": extracted_port}
+        elif cleaned != raw:
+            data = {**data, "ip": cleaned}
+        return data
 
     @field_validator("ip")
     @classmethod

@@ -322,7 +322,10 @@ async def adb_connect_device(
         adb_path=engine.adb_path,
     )
 
-    serial = f"{payload.ip}:{payload.port}"
+    host = payload.ip
+    if ":" in host and not (host.startswith("[") and host.endswith("]")):
+        host = f"[{host}]"
+    serial = f"{host}:{payload.port}"
     ok, output = await transport.connect(serial)
     if not ok:
         # `adb connect` is chatty: report the raw output so the operator can

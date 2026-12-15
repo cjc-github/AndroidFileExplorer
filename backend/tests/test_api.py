@@ -316,6 +316,29 @@ def test_adb_connect_reaches_a_new_network_device(client, monkeypatch):
     assert serial in {item["serial"] for item in body["items"]}
 
 
+def test_adb_connect_accepts_combined_address_and_brackets_ipv6(client, monkeypatch):
+    engines = client.get("/api/v1/engines").json()["data"]
+    local_id = next(engine["id"] for engine in engines if engine["kind"] == "local")
+    seen: list[str] = []
+
+    async def _accept(self, target_serial):
+        seen.append(target_serial)
+        return True, f"connected to {target_serial}"
+
+    monkeypatch.setattr(FakeTransport, "connect", _accept)
+
+    for payload, expected in [
+        ({"ip": "127.0.0.1：5555"}, "127.0.0.1:5555"),
+        ({"ip": "192.168.1.20:5556", "port": 5555}, "192.168.1.20:5556"),
+        ({"ip": "::1", "port": 5555}, "[::1]:5555"),
+    ]:
+        response = client.post(
+            f"/api/v1/engines/{local_id}/adb-connect", json=payload
+        )
+        assert response.status_code == 200
+        assert seen[-1] == expected
+
+
 def test_adb_connect_alias_of_existing_device_counts_once(client, monkeypatch):
     """A second adb transport to the same physical device (hardware id) must
     not make the machine count disagree with the deduplicated device list."""
