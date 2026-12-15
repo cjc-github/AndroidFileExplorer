@@ -25,7 +25,7 @@
 | HTTP 客户端 | axios | 1.14.x | 统一请求封装 |
 | 设备侧 agent | Python 标准库 | 3.10+ | `socketserver.ThreadingTCPServer`，零第三方依赖 |
 | 测试 | pytest + pytest-asyncio | 8.x | 210 用例（含假 MDD 服务端、机器探测状态） |
-| 前端测试 | vitest + happy-dom | 4.x | 55 用例（请求层 / 地址解析 / 工具与时区 / ErrorBoundary / 表格高度 / 主题 / 页面与来源列组件） |
+| 前端测试 | vitest + happy-dom | 4.x | 59 用例（请求层 / 地址解析 / 工具与时区 / ErrorBoundary / 表格高度 / 主题 / 页面与来源列组件） |
 | 渲染验证 | Chrome DevTools Protocol + headless chrome | - | 零 npm 依赖的真实浏览器检查 |
 
 **核心设计原则：自包含。** 除本机 `adb` 外不依赖任何外部组件；远程机器上只需
@@ -495,10 +495,15 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
     （200 → 1000）。
   - 上传支持多文件顺序上传、单文件进度/取消、覆盖确认（`timeout: 0`）；
     下载显示进度并可取消，超过 100MB 降级为浏览器直接下载。
-  - 行内「更多」：复制、修改权限（chmod/chown）、文本/图片预览、打包下载；
+  - 行内「更多」：复制、修改权限（chmod/chown）、文本/图片预览、打包下载、删除（危险项，弹确认框后调用 `/remove`）；⋮ 按钮为无边框 `type="text"` 图标；
+  - 行内「下载」：文件走 `/download`（超过 100MB 降级浏览器直下），文件夹走 `/archive` 打包 zip（`downloadDeviceArchive`，带进度 / 取消 / 错误提示）；权限、所属列使用正常文字色；
     重命名支持目标目录（移动）。名称/时间/大小可排序；摘要显示条目数量。
-  - **大目录虚拟滚动**：`Table virtual` + 固定列宽（名称 300，总 x≈1110，
-    y=520），数千行目录只渲染视口。
+  - **大目录虚拟滚动**：`Table virtual` 只渲染视口内行；虚拟表要求每列有数字
+    `width`，所以列宽由 `useFillHeight` 回传的容器宽度 + `distributeColumnWidths`
+    动态计算：名称 / 权限 / 所属 / 修改时间 / 大小设最小宽度（260/110/110/160/90），
+    容器更宽时把余量均分给 5 列，更窄时保持最小值并由表格内部横向滚动；选择列 32px、
+    操作列固定 230px 且 `fixed: "right"` 始终吸在最右侧。单元格 `overflow-wrap:anywhere`，
+    长名称自动折行，操作按钮保持单行。
     > ⚠️ 开 `virtual` 后数据行是 `<div class="ant-table-row">`，**不是 `<tr>`**。
     > 按标签名找行的自动化检查会静默失配（只匹配到表头一个 `tr`），
     > 必须按 `.ant-table-row` class 定位——`scripts/file-browser-check.mjs` 踩过这个坑。
