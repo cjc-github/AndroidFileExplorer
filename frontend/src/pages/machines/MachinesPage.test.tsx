@@ -221,12 +221,7 @@ describe("MachinesPage", () => {
       'button[aria-label="更多操作"]',
     );
     await act(async () => {
-      more!.dispatchEvent(
-        new MouseEvent("mouseover", { bubbles: true, cancelable: true }),
-      );
-      more!.dispatchEvent(
-        new MouseEvent("mouseenter", { bubbles: true, cancelable: true }),
-      );
+      more!.click();
     });
     await waitFor(() => {
       expect(document.body.textContent).toContain("删除机器");

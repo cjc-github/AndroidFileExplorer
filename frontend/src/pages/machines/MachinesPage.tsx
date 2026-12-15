@@ -343,6 +343,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
               </Button>
             </Tooltip>
             <Dropdown
+              trigger={["click"]}
               menu={{
                 items: menuItems,
                 onClick: ({ key }) => {
@@ -819,6 +820,7 @@ export function MachinesPage() {
             />
           </Tooltip>
           <Dropdown
+            trigger={["click"]}
             menu={{
               items: [
                 {
@@ -1132,6 +1134,7 @@ export function MachinesPage() {
                   测试连接
                 </Button>
                 <Dropdown
+                  trigger={["click"]}
                   menu={{
                     items: [
                       {
