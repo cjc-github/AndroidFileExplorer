@@ -228,6 +228,10 @@ export const getEnvironmentCheck = () =>
 /** List the machines that host ADB servers. */
 export const getEngineList = () => unwrap<Engine[]>(request.get("/engines"));
 
+/** Restore the local machine after the operator deleted it. */
+export const restoreLocalEngine = () =>
+  unwrap<Engine>(request.post("/engines/local/restore"));
+
 /** Register a remote machine. */
 export const createEngine = (payload: {
   name: string;

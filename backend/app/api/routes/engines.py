@@ -222,6 +222,23 @@ async def update_engine(
 
 
 @router.post(
+    "/local/restore",
+    response_model=BaseResponse[EngineInfo],
+    summary="恢复本机机器",
+)
+async def restore_local_engine(
+    db: AsyncSession = Depends(get_session),
+) -> BaseResponse[EngineInfo]:
+    """Undo deleting the local machine (clears the tombstone setting)."""
+    registry = DeviceRegistry(db)
+    engine = await registry.restore_local_engine()
+    logger.info(f"Local engine restored id={engine.id}")
+    return BaseResponse.success(
+        EngineInfo.model_validate(engine), message="本机已恢复"
+    )
+
+
+@router.post(
     "/{engine_id}/test",
     response_model=BaseResponse[dict],
     summary="测试机器连接",

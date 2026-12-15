@@ -209,6 +209,17 @@ class DeviceRegistry:
         await self.db.commit()
         return True
 
+    async def restore_local_engine(self) -> EngineRecord:
+        """Clear the local-deletion tombstone and recreate the local row."""
+        tombstone = await self.db.get(SettingRecord, "local_engine_deleted")
+        if tombstone is not None:
+            await self.db.delete(tombstone)
+            await self.db.commit()
+        engine = await self.ensure_local_engine()
+        if engine is None:  # pragma: no cover - tombstone was just cleared
+            raise RuntimeError("恢复本机失败")
+        return engine
+
     # ------------------------------------------------------------------ devices
 
     async def get_device(self, uid: str) -> DeviceRecord | None:

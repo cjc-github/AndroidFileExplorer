@@ -82,10 +82,13 @@ async def lifespan(app: FastAPI):
 
     async with async_session_maker() as session:
         registry = DeviceRegistry(session)
-        await registry.ensure_local_engine()
+        local_engine = await registry.ensure_local_engine()
 
     await sync_known_engines()
-    logger.info("Local engine registered")
+    if local_engine is None:
+        logger.info("Local engine deleted; skipping auto registration")
+    else:
+        logger.info("Local engine registered")
 
     auto_sync_task = asyncio.create_task(_auto_sync_loop())
     logger.info("Auto sync loop started")

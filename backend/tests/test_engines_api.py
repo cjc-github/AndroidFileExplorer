@@ -139,6 +139,18 @@ def test_local_machine_can_be_deleted_and_stays_deleted(client):
     assert refresh.status_code == 200
     assert client.get("/api/v1/engines").json()["data"] == []
 
+    # The operator can explicitly restore the local machine from the UI.
+    restored = client.post("/api/v1/engines/local/restore")
+    assert restored.status_code == 200
+    assert restored.json()["data"]["kind"] == "local"
+    listing = client.get("/api/v1/engines").json()["data"]
+    assert len(listing) == 1
+    assert listing[0]["kind"] == "local"
+    # Idempotent: restoring again returns the same local row.
+    again = client.post("/api/v1/engines/local/restore")
+    assert again.status_code == 200
+    assert again.json()["data"]["id"] == listing[0]["id"]
+
 
 def test_delete_unknown_machine_is_404(client):
     response = client.delete("/api/v1/engines/999999")
