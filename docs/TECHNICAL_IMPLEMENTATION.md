@@ -24,8 +24,8 @@
 | 路由 | @tanstack/react-router | 1.x | 6 条路由（代码式路由） |
 | HTTP 客户端 | axios | 1.14.x | 统一请求封装 |
 | 设备侧 agent | Python 标准库 | 3.10+ | `socketserver.ThreadingTCPServer`，零第三方依赖 |
-| 测试 | pytest + pytest-asyncio | 8.x | 208 用例（含假 MDD 服务端、机器探测状态） |
-| 前端测试 | vitest + happy-dom | 4.x | 43 用例（请求层 / 工具与时区 / ErrorBoundary / 表格高度 / 主题） |
+| 测试 | pytest + pytest-asyncio | 8.x | 210 用例（含假 MDD 服务端、机器探测状态） |
+| 前端测试 | vitest + happy-dom | 4.x | 55 用例（请求层 / 地址解析 / 工具与时区 / ErrorBoundary / 表格高度 / 主题 / 页面与来源列组件） |
 | 渲染验证 | Chrome DevTools Protocol + headless chrome | - | 零 npm 依赖的真实浏览器检查 |
 
 **核心设计原则：自包含。** 除本机 `adb` 外不依赖任何外部组件；远程机器上只需
@@ -130,7 +130,7 @@ class Transport(ABC):
     async set_root(serial, bool)   # adb root/unroot + 等设备回归 + 清 root 缓存
     async device_props(serial)     # getprop 一次性 dump（按设备缓存）
     async device_brand(serial)     # ro.product.brand（只读一次，缓存）
-    async device_hardware_id(serial)  # ro.serialno（uid 的根）
+    async device_hardware_id(serial)  # ro.serialno（uid 的根；local / ssh / remote 都会回填）
     async mkdir/rename/remove(...) # 设备侧文件操作（带路径安全检查）
 ```
 
@@ -340,7 +340,8 @@ cat /proc/loadavg >/dev/null
 密码留空表示不修改，保存后关闭旧 transport 并用新配置重新探测；`test` 现场探测
 回设备数；删除级联删设备记录并清理 transport 缓存（本机也可删：写入
 `settings.local_engine_deleted` 墓碑，`ensure_local_engine` 见墓碑不再创建，
-`_sync_all_machines` 在无本机行时跳过本机同步）；
+`_sync_all_machines` 在无本机行时跳过本机同步；`POST /local/restore` 清除墓碑并重建本机行，
+前端在无本机时显示「恢复本机」按钮）；
 **`(kind, host, port)` 唯一索引** + API 层重复登记 400（「该机器已登记」），
 启动时 `init_db` 自动去重旧数据（保留最老行、设备重新指向存活行）。
 
@@ -467,10 +468,15 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
   菜单项禁用；表列经 2026-11-13 精简（去「错误」「Root」列，列宽 1760 → 1310，
   1440 屏无横向滚动），错误信息入口保留在详情抽屉。
 - **设备计数口径**：`engine.device_count` 与探测接口统一用 `count_unique_devices`
-  按 `build_device_uid`（hardware_id 优先）去重，SSH/agent 上同一台设备同时以
-  `emulator-5554` 和 `127.0.0.1:5555` 出现时只计 1 台，避免机器列表设备数（2）
-  与展开面板 / 设备页总数（1）不一致；前端连接新设备成功后会同时失效
-  `["devices"]` 与 `["engines"]`，设备数和面板立即刷新而不等 5s 轮询。
+  按 `build_device_uid`（hardware_id 优先）去重，local / SSH / agent 的 `list_devices`
+  都会回填 `hardware_id`；同一台设备同时以 `emulator-5554` 和 `127.0.0.1:5555`
+  出现时只计 1 台。机器列表「设备数」表示最近一次探测到的设备数（Tooltip 说明），
+  展开面板在总数旁额外显示「在线 X · 离线 Y」（注册表保留 offline 历史行），
+  工作台设备总数卡片改用 `/devices/stats` 的全局去重 total，不再对多机重复计数。
+  前端连接新设备成功后会同时失效 `["devices"]` 与 `["engines"]`，设备数和面板立即刷新。
+- **连接地址输入**：`AdbConnectRequest` 的 `model_validator` 会把 IP 输入框里粘贴的
+  `ip:port` / `[ipv6]:port`（含中文全角冒号）拆成 host + port；前端 `parseDeviceAddress`
+  做同样归一化（有单测），后端拼 adb serial 时给 IPv6 自动补 `[host]:port`。
 - **FileBrowserPickerPage**：设备选择表与设备资源页共用 `DeviceSourceCell`
   展示「来源」列（同样用 `getEngineList()` 的 `engine_id → 机器名` 映射，
   Tooltip 显示连接类别 + `host:port`），随列表每 `max(pollMs, 15s)` 刷新机器表。
@@ -637,7 +643,7 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
 
 | 层 | 手段 | 说明 |
 |---|---|---|
-| 后端单测/集成 | `backend/tests/`（208 用例，30 个文件） | 覆盖：agent 协议与认证、信封解包、MDD 缓冲读、连接池并发、设备标识稳定性、文件操作、路径安全、root 切换、指标差分、迁移、鉴权、请求 ID、传输服务、机器探测状态 |
+| 后端单测/集成 | `backend/tests/`（210 用例，30 个文件） | 覆盖：agent 协议与认证、信封解包、MDD 缓冲读、连接池并发、设备标识稳定性、文件操作、路径安全、root 切换、指标差分、迁移、鉴权、请求 ID、传输服务、机器探测状态、本机恢复与硬件去重计数 |
 | 假件隔离 | `tests/fake_mdd_server.py`、假 Transport、计数假引擎 | 真实设备不可达环境下的完整链路验证 |
 | 后端 e2e | `backend/scripts/e2e_demo.py`（TestClient）+ `live_server_check.py`（真 uvicorn + 真 HTTP） | 两级端到端 |
 | **前端单测** | `npm test`（vitest + happy-dom，零额外 runtime 依赖） | format 工具（含 parseServerDate / formatServerTime / formatRelativeTime 时区用例）、请求层错误提取、`?token=` 引导、ErrorBoundary 行为、表格高度扣除（表头/分页不计入 `scroll.y`） |
