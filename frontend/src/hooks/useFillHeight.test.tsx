@@ -5,14 +5,14 @@ import { createRoot, type Root } from "react-dom/client";
 import { measureReservedHeight, useFillHeight } from "./useFillHeight";
 
 /** 用固定矩形覆盖 happy-dom 里恒为 0 的 getBoundingClientRect。 */
-function stubHeight(el: Element, height: number) {
+function stubHeight(el: Element, height: number, width = 0) {
   el.getBoundingClientRect = () =>
     ({
       height,
-      width: 0,
+      width,
       top: 0,
       left: 0,
-      right: 0,
+      right: width,
       bottom: height,
       x: 0,
       y: 0,
@@ -119,9 +119,9 @@ describe("useFillHeight", () => {
   });
 
   function Probe({ minHeight = 10 }: { minHeight?: number }) {
-    const { ref, height } = useFillHeight<HTMLDivElement>(minHeight);
+    const { ref, height, width } = useFillHeight<HTMLDivElement>(minHeight);
     return (
-      <div ref={ref} data-height={height}>
+      <div ref={ref} data-height={height} data-width={width}>
         <div className="ant-table-header" />
         <div className="ant-table-pagination" style={{ margin: "8px 0" }} />
       </div>
@@ -163,6 +163,14 @@ describe("useFillHeight", () => {
     expect(document.querySelector<HTMLElement>("[data-height]")!.dataset.height).toBe("513");
     // 同一个值也写进 --fill-height，表体 min-height 与 scroll.y（max-height）一致
     expect(fill.style.getPropertyValue("--fill-height")).toBe("513px");
+  });
+
+  it("reports the container width for responsive column widths", async () => {
+    const fill = await renderProbe();
+    stubHeight(fill, 600, 1312);
+    await flushResize();
+
+    expect(document.querySelector<HTMLElement>("[data-width]")!.dataset.width).toBe("1312");
   });
 
   it("keeps the configured minimum height", async () => {

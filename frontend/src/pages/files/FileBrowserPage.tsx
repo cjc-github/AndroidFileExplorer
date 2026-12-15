@@ -63,10 +63,20 @@ import type { FileItem, FilePreview } from "@/api/types";
 import { deviceStatusLabel } from "@/api/status";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
 import { formatBytes, formatTime } from "@/utils/format";
+import { distributeColumnWidths } from "@/utils/tableWidths";
 import { useFillHeight } from "@/hooks/useFillHeight";
 
 /** Above this size the browser handles the download instead of a Blob. */
 const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
+
+/** Minimum widths of the five flexible data columns (name / perms / owner / time / size). */
+const FILE_COLUMN_MIN_WIDTHS = [260, 110, 110, 160, 90] as const;
+const FILE_TABLE_SELECTION_WIDTH = 32;
+const FILE_ACTION_COLUMN_WIDTH = 270;
+const FILE_TABLE_MIN_WIDTH =
+  FILE_TABLE_SELECTION_WIDTH +
+  FILE_ACTION_COLUMN_WIDTH +
+  FILE_COLUMN_MIN_WIDTHS.reduce((sum, width) => sum + width, 0);
 
 /** Normalize a user typed path into an absolute POSIX path. */
 function normalizePath(input: string): string {
@@ -78,7 +88,7 @@ function normalizePath(input: string): string {
 }
 
 export function FileBrowserPage() {
-  const { ref, height } = useFillHeight<HTMLDivElement>();
+  const { ref, height, width } = useFillHeight<HTMLDivElement>();
   const { uid } = useParams({ from: "/devices/$uid/files" });
   const navigate = useNavigate();
   const routeSearch = useSearch({ from: "/devices/$uid/files" });
@@ -660,17 +670,24 @@ export function FileBrowserPage() {
     });
   };
 
+  const [nameWidth, permissionsWidth, ownerWidth, modifiedWidth, sizeWidth] =
+    distributeColumnWidths(
+      FILE_COLUMN_MIN_WIDTHS,
+      width - FILE_TABLE_SELECTION_WIDTH - FILE_ACTION_COLUMN_WIDTH,
+    );
+  const tableWidth = Math.max(width, FILE_TABLE_MIN_WIDTH);
+
   const columns: TableProps<FileItem>["columns"] = [
     {
       title: "名称",
       dataIndex: "name",
       key: "name",
-      width: 300,
+      width: nameWidth,
       sorter: (a, b) => a.name.localeCompare(b.name, "zh-CN"),
       render: (_, record) => {
         const canEnter = record.is_dir || record.is_link;
         return (
-          <div>
+          <div className="file-name-cell">
             <Space>
               {record.is_dir || record.is_link ? (
                 <FolderOutlined />
@@ -707,7 +724,7 @@ export function FileBrowserPage() {
       title: "权限",
       dataIndex: "permissions",
       key: "permissions",
-      width: 140,
+      width: permissionsWidth,
       render: (value: string | null) => (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           {value ?? "-"}
@@ -717,7 +734,7 @@ export function FileBrowserPage() {
     {
       title: "所属",
       key: "owner",
-      width: 150,
+      width: ownerWidth,
       render: (_, record) => (
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
           {record.owner ?? "-"}:{record.group ?? "-"}
@@ -728,7 +745,7 @@ export function FileBrowserPage() {
       title: "修改时间",
       dataIndex: "modified_at",
       key: "modified_at",
-      width: 180,
+      width: modifiedWidth,
       sorter: (a, b) => (a.modified_at ?? "").localeCompare(b.modified_at ?? ""),
       render: (value: string | null) => formatTime(value),
     },
@@ -736,14 +753,16 @@ export function FileBrowserPage() {
       title: "大小",
       dataIndex: "size",
       key: "size",
-      width: 110,
+      width: sizeWidth,
       sorter: (a, b) => (a.size ?? -1) - (b.size ?? -1),
       render: (value: number | null) => formatBytes(value),
     },
     {
       title: "操作",
       key: "actions",
-      width: 270,
+      width: FILE_ACTION_COLUMN_WIDTH,
+      fixed: "right",
+      className: "file-actions-cell",
       render: (_, record) => (
         <Space size={4}>
           <Button
@@ -1316,17 +1335,18 @@ export function FileBrowserPage() {
       ) : (
         <div ref={ref} className="table-fill">
           <Table
+            className="file-table"
             rowKey="path"
             size="small"
             virtual
-            scroll={{ x: 1182, y: height }}
+            scroll={{ x: tableWidth, y: height }}
             rowSelection={{
               selectedRowKeys: selectedKeys,
               onChange: (keys) => setSelectedKeys(keys),
               preserveSelectedRowKeys: false,
               // Virtual tables default to a much wider selection column;
               // a checkbox only needs 32px.
-              columnWidth: 32,
+              columnWidth: FILE_TABLE_SELECTION_WIDTH,
             }}
             dataSource={data?.items ?? []}
             columns={columns}

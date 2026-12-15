@@ -276,6 +276,36 @@ body {
   padding-inline: 4px;
 }
 
+.file-table .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.file-table .file-name-cell {
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-space {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-space-item {
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-typography {
+  word-break: break-word;
+}
+
+.file-table .ant-table-cell.file-actions-cell {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.file-table .ant-table-cell.file-actions-cell .ant-space {
+  flex-wrap: nowrap;
+}
+
 .path-breadcrumb {
   margin-bottom: 10px;
 }

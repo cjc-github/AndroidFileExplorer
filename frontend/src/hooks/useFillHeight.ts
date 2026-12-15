@@ -33,7 +33,7 @@ export function measureReservedHeight(el: HTMLElement): number {
  * 每个页面都是填满 `.app-main` 的 flex 纵向列；`ref` 挂在包住表格的
  * flex 增长容器上，它的高度跟随视口。把「容器高度 − 表头/分页预留高度」
  * 喂给 antd 的 `scroll.y`，表体就会在容器内部滚动，而不是把整页撑高或
- * 被容器裁掉底边。
+ * 被容器裁掉底边；同时回传容器宽度，供虚拟表格按可用宽度动态分配列宽。
  */
 export function useFillHeight<T extends HTMLElement>(minHeight = 240) {
   // 用 callback ref 而不是 useRef：表格容器可能晚于首帧挂载（文件浏览页先
@@ -41,6 +41,7 @@ export function useFillHeight<T extends HTMLElement>(minHeight = 240) {
   // 依赖，否则 observer 永远接不上、高度停在下限。
   const [el, setEl] = useState<T | null>(null);
   const [height, setHeight] = useState<number>(minHeight);
+  const [width, setWidth] = useState<number>(0);
   const ref = useCallback((node: T | null) => setEl(node), []);
 
   useEffect(() => {
@@ -49,7 +50,10 @@ export function useFillHeight<T extends HTMLElement>(minHeight = 240) {
     const chromeSelectors = [".ant-table-header", ".ant-table-pagination"];
 
     const report = () => {
-      const total = Math.round(el.getBoundingClientRect().height);
+      const rect = el.getBoundingClientRect();
+      const total = Math.round(rect.height);
+      const nextWidth = Math.round(rect.width);
+      setWidth((prev) => (prev === nextWidth ? prev : nextWidth));
       const next = total - measureReservedHeight(el);
       if (next > 0) {
         // scroll.y 对外暴露的是经过 minHeight 兜底的值，--fill-height 必须
@@ -106,5 +110,5 @@ export function useFillHeight<T extends HTMLElement>(minHeight = 240) {
     };
   }, [el]);
 
-  return { ref, height: Math.max(minHeight, height) };
+  return { ref, height: Math.max(minHeight, height), width };
 }
