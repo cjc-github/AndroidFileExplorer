@@ -73,7 +73,7 @@ const LARGE_DOWNLOAD_BYTES = 100 * 1024 * 1024;
 /** Minimum widths of the five flexible data columns (name / perms / owner / time / size). */
 const FILE_COLUMN_MIN_WIDTHS = [260, 110, 110, 160, 90] as const;
 const FILE_TABLE_SELECTION_WIDTH = 32;
-const FILE_ACTION_COLUMN_WIDTH = 270;
+const FILE_ACTION_COLUMN_WIDTH = 230;
 const FILE_TABLE_MIN_WIDTH =
   FILE_TABLE_SELECTION_WIDTH +
   FILE_ACTION_COLUMN_WIDTH +
@@ -694,6 +694,22 @@ export function FileBrowserPage() {
     });
   };
 
+  const confirmDelete = (record: FileItem) => {
+    modal.confirm({
+      title: `删除 ${record.name}？`,
+      content: record.is_dir ? "目录将被递归删除" : undefined,
+      okText: "删除",
+      okButtonProps: { danger: true },
+      cancelText: "取消",
+      onOk: () => {
+        removeMutation.mutate({
+          path: record.path,
+          recursive: record.is_dir,
+        });
+      },
+    });
+  };
+
   const [nameWidth, permissionsWidth, ownerWidth, modifiedWidth, sizeWidth] =
     distributeColumnWidths(
       FILE_COLUMN_MIN_WIDTHS,
@@ -750,7 +766,7 @@ export function FileBrowserPage() {
       key: "permissions",
       width: permissionsWidth,
       render: (value: string | null) => (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Typography.Text style={{ fontSize: 12 }}>
           {value ?? "-"}
         </Typography.Text>
       ),
@@ -760,7 +776,7 @@ export function FileBrowserPage() {
       key: "owner",
       width: ownerWidth,
       render: (_, record) => (
-        <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+        <Typography.Text style={{ fontSize: 12 }}>
           {record.owner ?? "-"}:{record.group ?? "-"}
         </Typography.Text>
       ),
@@ -820,37 +836,38 @@ export function FileBrowserPage() {
             </Button>
           </Tooltip>
           <Dropdown
+            trigger={["click"]}
             menu={{
               items: [
                 { key: "preview", label: "预览", disabled: record.is_dir },
                 { key: "copy", label: "复制" },
                 { key: "archive", label: "打包下载", disabled: !record.is_dir },
                 { key: "permissions", label: "修改权限" },
+                {
+                  key: "delete",
+                  danger: true,
+                  icon: <DeleteOutlined />,
+                  label: "删除",
+                },
               ],
               onClick: ({ key }) => {
                 if (key === "preview") void openPreview(record);
                 if (key === "copy") openCopy(record);
                 if (key === "archive") void downloadArchive(record.path);
                 if (key === "permissions") openPermissions(record);
+                if (key === "delete") confirmDelete(record);
               },
             }}
           >
             <Tooltip title="更多操作">
-              <Button size="small" icon={<MoreOutlined />} />
+              <Button
+                size="small"
+                type="text"
+                icon={<MoreOutlined />}
+                aria-label="更多操作"
+              />
             </Tooltip>
           </Dropdown>
-          <Popconfirm
-            title={`删除 ${record.name}？`}
-            description={record.is_dir ? "目录将被递归删除" : undefined}
-            okText="删除"
-            okButtonProps={{ danger: true }}
-            cancelText="取消"
-            onConfirm={() =>
-              removeMutation.mutate({ path: record.path, recursive: record.is_dir })
-            }
-          >
-            <Button size="small" danger icon={<DeleteOutlined />} />
-          </Popconfirm>
         </Space>
       ),
     },
