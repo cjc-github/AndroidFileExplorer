@@ -11,13 +11,13 @@ import {
   Space,
   Switch,
   Tag,
-  Tooltip,
   Typography,
 } from "antd";
-import { ExclamationCircleFilled, ReloadOutlined } from "@ant-design/icons";
+import { ReloadOutlined } from "@ant-design/icons";
 
 import { getSettings, updateSettings } from "@/api";
 import { extractErrorMessage } from "@/api/request";
+import { EnvironmentCheckList } from "@/components/EnvironmentCheckList";
 import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { THEMES, type ThemeKey } from "@/theme/themes";
 import { useAppTheme } from "@/theme/ThemeProvider";
@@ -234,71 +234,7 @@ export function SettingsPage() {
         ) : null}
 
         {environmentQuery.data ? (
-          <Space direction="vertical" size={12} style={{ width: "100%" }}>
-            {environmentQuery.data.checks.map((item) => (
-              <div key={item.key}>
-                <Space size={8} wrap>
-                  <Tag
-                    color={
-                      item.ok ? "success" : item.required ? "error" : "warning"
-                    }
-                  >
-                    {item.ok ? "正常" : item.required ? "缺失" : "警告"}
-                  </Tag>
-                  <Typography.Text strong>{item.label}</Typography.Text>
-                  {!item.required ? (
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      可选
-                    </Typography.Text>
-                  ) : null}
-                  {!item.ok ? (
-                    <Tooltip
-                      title={item.message}
-                      styles={{
-                        body: {
-                          whiteSpace: "pre-wrap",
-                          wordBreak: "break-word",
-                          maxHeight: 260,
-                          overflowY: "auto",
-                        },
-                      }}
-                      overlayStyle={{ maxWidth: 480 }}
-                    >
-                      <ExclamationCircleFilled
-                        aria-label={`${item.label}：${item.message}`}
-                        style={{
-                          color: item.required ? "#ff4d4f" : "#faad14",
-                          fontSize: 14,
-                          cursor: "help",
-                        }}
-                      />
-                    </Tooltip>
-                  ) : null}
-                </Space>
-                {item.ok ? (
-                  <div>
-                    <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                      {item.message}
-                    </Typography.Text>
-                  </div>
-                ) : null}
-                {!item.ok && item.fix ? (
-                  <Typography.Text
-                    code
-                    copyable
-                    style={{
-                      display: "block",
-                      marginTop: 4,
-                      fontSize: 12,
-                      whiteSpace: "pre-wrap",
-                    }}
-                  >
-                    {item.fix}
-                  </Typography.Text>
-                ) : null}
-              </div>
-            ))}
-          </Space>
+          <EnvironmentCheckList checks={environmentQuery.data.checks} />
         ) : null}
       </Card>
 

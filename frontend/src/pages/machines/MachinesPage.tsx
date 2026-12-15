@@ -63,6 +63,7 @@ import {
   formatServerTime,
 } from "@/utils/format";
 import { parseDeviceAddress } from "@/utils/address";
+import { copyTextToClipboard } from "@/utils/clipboard";
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
@@ -75,32 +76,6 @@ const KIND_META: Record<string, { label: string; hint: string }> = {
 const engineOnline = (status: string) => status === "connected";
 const engineStatusLabel = (status: string) =>
   engineOnline(status) ? "在线" : "离线";
-
-async function copyTextToClipboard(text: string): Promise<boolean> {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch {
-      // Fall back to the selection-based copy path below.
-    }
-  }
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.setAttribute("readonly", "");
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  document.body.appendChild(textarea);
-  textarea.select();
-  let copied = false;
-  try {
-    copied = document.execCommand("copy");
-  } catch {
-    copied = false;
-  }
-  document.body.removeChild(textarea);
-  return copied;
-}
 
 /**
  * 机器主表与展开面板设备表的最小宽度：宽屏时表格铺满容器，其余列均分剩余宽度；
