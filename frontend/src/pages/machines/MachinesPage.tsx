@@ -11,6 +11,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Pagination,
   Radio,
   Modal,
   Space,
@@ -34,6 +35,7 @@ import {
   ReloadOutlined,
   SafetyOutlined,
   SyncOutlined,
+  UndoOutlined,
   WarningOutlined,
 } from "@ant-design/icons";
 
@@ -44,7 +46,9 @@ import {
   deleteEngine,
   disconnectDevice,
   getDevicePage,
+  getDeviceStats,
   getEngineList,
+  restoreLocalEngine,
   testEngine,
   tryRootDevice,
   unRootDevice,
@@ -58,6 +62,7 @@ import {
   formatRelativeTime,
   formatServerTime,
 } from "@/utils/format";
+import { parseDeviceAddress } from "@/utils/address";
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
@@ -154,6 +159,8 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
 
   const devices = devicesQuery.data?.items ?? [];
   const total = devicesQuery.data?.total ?? 0;
+  const onlineCount = devices.filter((item) => item.status === "online").length;
+  const offlineCount = devices.filter((item) => item.status !== "online").length;
 
   const invalidateDevices = () =>
     queryClient.invalidateQueries({ queryKey: ["devices"] });
@@ -375,6 +382,11 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
             </div>
           </div>
           <Tag color={total > 0 ? "blue" : undefined}>{total} 台</Tag>
+          {offlineCount > 0 ? (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              在线 {onlineCount} · 离线 {offlineCount}
+            </Typography.Text>
+          ) : null}
           {syncing ? (
             <Tag icon={<SyncOutlined spin />} color="processing">
               同步中
@@ -477,10 +489,8 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
         onCancel={() => setConnectOpen(false)}
         onOk={() =>
           connectForm.validateFields().then((values) => {
-            adbConnectMutation.mutate({
-              ip: values.ip.trim(),
-              port: values.port,
-            });
+            const parsed = parseDeviceAddress(values.ip, values.port);
+            adbConnectMutation.mutate(parsed);
           })
         }
         confirmLoading={adbConnectMutation.isPending}
@@ -492,15 +502,17 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
           <Form.Item
             name="ip"
             label="设备 IP / 主机名"
+            normalize={(value: string) => (value ?? "").replace(/：/g, ":")}
+            extra="可直接粘贴 IP:端口（会覆盖下方端口值）"
             rules={[
               { required: true, message: "请输入设备 IP 或主机名" },
               {
-                pattern: /^[a-zA-Z0-9.:_-]+$/,
+                pattern: /^[a-zA-Z0-9.:_\[\]-]+$/,
                 message: "仅支持 IPv4 / IPv6 / 主机名",
               },
             ]}
           >
-            <Input placeholder="例如 192.168.1.100" autoFocus />
+            <Input placeholder="例如 192.168.1.100 或 192.168.1.100:5555" autoFocus />
           </Form.Item>
           <Form.Item
             name="port"
@@ -541,7 +553,16 @@ export function MachinesPage() {
     refetchInterval: 5000,
   });
 
+  const deviceStatsQuery = useQuery({
+    queryKey: ["devices", "stats"],
+    queryFn: getDeviceStats,
+    refetchInterval: 5000,
+    enabled: isWorkbench,
+  });
+  const devicesTotal = deviceStatsQuery.data?.total ?? 0;
+
   const engines = enginesQuery.data ?? [];
+  const hasLocalEngine = engines.some((engine) => engine.kind === "local");
   const pageCount = Math.max(1, Math.ceil(engines.length / pageSize));
   const pagedEngines = engines.slice(
     (page - 1) * pageSize,
@@ -630,6 +651,16 @@ export function MachinesPage() {
       message.success("机器已删除");
     },
     onError: (error: Error) => message.error(error.message || "删除失败"),
+  });
+
+  const restoreLocalMutation = useMutation({
+    mutationFn: restoreLocalEngine,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["engines"] });
+      queryClient.invalidateQueries({ queryKey: ["devices"] });
+      message.success("本机已恢复");
+    },
+    onError: (error: Error) => message.error(error.message || "恢复本机失败"),
   });
 
   const confirmDelete = (engine: Engine) => {
@@ -733,7 +764,11 @@ export function MachinesPage() {
       },
     },
     {
-      title: "设备数",
+      title: (
+        <Tooltip title="最近一次探测到的设备数（同一物理设备多入口只计 1 台）">
+          <span>设备数</span>
+        </Tooltip>
+      ),
       dataIndex: "device_count",
       key: "device_count",
       align: "center",
@@ -812,6 +847,26 @@ export function MachinesPage() {
     },
   ];
 
+  const paginationConfig = {
+    current: page,
+    pageSize,
+    total: engines.length,
+    showSizeChanger: true,
+    pageSizeOptions: [10, 20, 50, 100],
+    showTotal: (total: number, range: [number, number]) =>
+      range[0] === range[1]
+        ? `第 ${range[0]} 条 / 共 ${total} 条`
+        : `${range[0]}-${range[1]} 条 / 共 ${total} 条`,
+    onChange: (nextPage: number, nextPageSize: number) => {
+      if (nextPageSize !== pageSize) {
+        setPageSize(nextPageSize);
+        setPage(1);
+        return;
+      }
+      setPage(nextPage);
+    },
+  };
+
   return (
     <div className="page-fill">
       {isWorkbench ? (
@@ -824,6 +879,15 @@ export function MachinesPage() {
               </div>
             </div>
             <div className="wb-head-actions">
+              {!hasLocalEngine && !enginesQuery.isPending ? (
+                <Button
+                  icon={<UndoOutlined />}
+                  loading={restoreLocalMutation.isPending}
+                  onClick={() => restoreLocalMutation.mutate()}
+                >
+                  恢复本机
+                </Button>
+              ) : null}
               <Button
                 icon={<ReloadOutlined />}
                 loading={enginesQuery.isFetching}
@@ -852,12 +916,12 @@ export function MachinesPage() {
             <div className="wb-stat">
               <div className="wb-stat-head">
                 <span className="wb-stat-ico">
-                  <ClusterOutlined />
+                  <CloudServerOutlined />
                 </span>
-                挂载设备总数
+                设备总数（去重）
               </div>
               <div className="wb-stat-val">
-                {engines.reduce((sum, engine) => sum + (engine.device_count ?? 0), 0)}
+                {devicesTotal}
                 <small>台</small>
               </div>
             </div>
@@ -925,9 +989,20 @@ export function MachinesPage() {
             <span className="hero-stat-label">离线</span>
           </div>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
-          新增机器
-        </Button>
+        <Space size={8}>
+          {!hasLocalEngine && !enginesQuery.isPending ? (
+            <Button
+              icon={<UndoOutlined />}
+              loading={restoreLocalMutation.isPending}
+              onClick={() => restoreLocalMutation.mutate()}
+            >
+              恢复本机
+            </Button>
+          ) : null}
+          <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
+            新增机器
+          </Button>
+        </Space>
       </div>
 
       {enginesQuery.isError ? (
@@ -946,8 +1021,9 @@ export function MachinesPage() {
       ) : null}
 
       {isWorkbench ? (
-        <div className="wb-machine-grid">
-          {engines.map((engine) => (
+        <div className="wb-machine-panel">
+          <div className="wb-machine-grid">
+            {pagedEngines.map((engine) => (
             <Fragment key={engine.id}>
             <div className="wb-machine">
               <div className="wb-machine-top">
@@ -1010,7 +1086,9 @@ export function MachinesPage() {
                       ? engine.has_ssh_password
                         ? "共享密钥 + SSH 密码"
                         : "使用本机 SSH 密钥"
-                      : "本机 adb"}
+                      : engine.kind === "remote"
+                        ? "MDD agent 通道"
+                        : "本机 adb"}
                   </strong>
                 </div>
                 <div>
@@ -1053,6 +1131,31 @@ export function MachinesPage() {
                 >
                   测试连接
                 </Button>
+                <Dropdown
+                  menu={{
+                    items: [
+                      {
+                        key: "delete",
+                        danger: true,
+                        icon: <DeleteOutlined />,
+                        label: "删除机器",
+                      },
+                    ],
+                    onClick: ({ key }) => {
+                      if (key === "delete") confirmDelete(engine);
+                    },
+                  }}
+                >
+                  <Tooltip title="更多操作">
+                    <Button
+                      size="small"
+                      type="text"
+                      icon={<MoreOutlined />}
+                      aria-label="更多操作"
+                      className="wb-machine-more"
+                    />
+                  </Tooltip>
+                </Dropdown>
               </div>
             </div>
             {expandedRowKeys.includes(engine.id) ? (
@@ -1061,7 +1164,9 @@ export function MachinesPage() {
               </div>
             ) : null}
             </Fragment>
-          ))}
+            ))}
+          </div>
+          <Pagination {...paginationConfig} className="wb-machine-pagination" />
         </div>
       ) : null}
 
@@ -1077,25 +1182,7 @@ export function MachinesPage() {
           loading={enginesQuery.isPending}
           sticky
           scroll={{ x: MACHINE_TABLE_MIN_WIDTH, y: height }}
-          pagination={{
-            current: page,
-            pageSize,
-            total: engines.length,
-            showSizeChanger: true,
-            pageSizeOptions: [10, 20, 50, 100],
-            showTotal: (total, range) =>
-              range[0] === range[1]
-                ? `第 ${range[0]} 条 / 共 ${total} 条`
-                : `${range[0]}-${range[1]} 条 / 共 ${total} 条`,
-            onChange: (nextPage, nextPageSize) => {
-              if (nextPageSize !== pageSize) {
-                setPageSize(nextPageSize);
-                setPage(1);
-                return;
-              }
-              setPage(nextPage);
-            },
-          }}
+          pagination={paginationConfig}
           expandable={{
             expandedRowKeys,
             onExpandedRowsChange: (keys) =>

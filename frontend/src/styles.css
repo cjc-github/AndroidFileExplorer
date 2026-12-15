@@ -1451,6 +1451,14 @@ body {
   display: none;
 }
 
+.wb-machine-panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+}
+
 .wb-machine-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
@@ -1460,6 +1468,12 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding-bottom: 4px;
+}
+
+.wb-machine-pagination {
+  margin: 0;
+  align-self: flex-end;
+  flex: none;
 }
 
 .wb-machine {
@@ -1564,6 +1578,10 @@ body {
   flex-wrap: wrap;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+
+.wb-machine-foot .wb-machine-more {
+  margin-left: auto;
 }
 
 /* 展开的设备面板：占满整行（grid-column: 1 / -1），不挤在卡片里 */
