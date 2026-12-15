@@ -124,13 +124,20 @@ def test_delete_remote_machine(client):
     assert listing[0]["kind"] == "local"
 
 
-def test_local_machine_cannot_be_deleted(client):
+def test_local_machine_can_be_deleted_and_stays_deleted(client):
     engines = client.get("/api/v1/engines").json()["data"]
     local = next(item for item in engines if item["kind"] == "local")
 
     response = client.delete(f"/api/v1/engines/{local['id']}")
-    assert response.status_code == 400
-    assert "本机" in response.json()["detail"]
+    assert response.status_code == 200
+
+    listing = client.get("/api/v1/engines").json()["data"]
+    assert listing == []
+
+    # A full device refresh must not silently recreate the deleted local row.
+    refresh = client.get("/api/v1/devices", params={"refresh": "true"})
+    assert refresh.status_code == 200
+    assert client.get("/api/v1/engines").json()["data"] == []
 
 
 def test_delete_unknown_machine_is_404(client):

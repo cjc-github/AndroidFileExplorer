@@ -327,19 +327,11 @@ async def delete_engine(
     db: AsyncSession = Depends(get_session),
     resolver: TransportResolver = Depends(get_transport_resolver),
 ) -> BaseResponse[None]:
-    """Remove a machine and its device rows.
-
-    The local machine cannot be removed: it is the transport this very API
-    server uses.
-    """
+    """Remove a machine and its device rows (including the local row)."""
     registry = DeviceRegistry(db)
     engine = await registry.get_engine(engine_id)
     if engine is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="机器不存在")
-    if engine.kind == "local":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST, detail="本机不可删除"
-        )
 
     removed = await registry.delete_engine(engine_id)
     if not removed:

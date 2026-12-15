@@ -179,8 +179,6 @@ async def _sync_all_machines(
     request wait for the slowest (or for a dead machine to time out).
     """
     registry = DeviceRegistry(db)
-    await registry.ensure_local_engine()
-
     local_id = await _local_engine_id(db)
     engines = await registry.list_engines()
     remote_engines = [engine for engine in engines if engine.kind != "local"]
@@ -197,7 +195,9 @@ async def _sync_all_machines(
         except Exception as exc:  # noqa: BLE001 - one machine must not break the rest
             logger.warning(f"sync failed for engine {engine_id}: {exc}")
 
-    tasks = [_sync_one(resolver.local, local_id)]
+    tasks = []
+    if local_id is not None:
+        tasks.append(_sync_one(resolver.local, local_id))
     for engine in remote_engines:
         transport = resolver.for_engine(engine.id)
         tasks.append(_sync_one(transport, engine.id))

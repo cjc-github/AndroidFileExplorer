@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.logger import logger
 from app.models.device import DeviceRecord, EngineRecord
+from app.models.settings import SettingRecord
 from app.transports.base import (
     DeviceEntry,
     DeviceOfflineError,
@@ -80,8 +81,13 @@ class DeviceRegistry:
 
     # ------------------------------------------------------------------ engines
 
-    async def ensure_local_engine(self) -> EngineRecord:
-        """Return (creating if needed) the engine row for this very host."""
+    async def ensure_local_engine(self) -> EngineRecord | None:
+        """Return (creating if needed) the engine row for this very host.
+
+        Once the operator deletes the local machine row, remember that choice
+        with a tombstone setting so a restart / auto-sync does not silently
+        bring it back.
+        """
         result = await self.db.execute(
             select(EngineRecord).where(
                 EngineRecord.kind == "local", EngineRecord.host == "127.0.0.1"
@@ -90,6 +96,14 @@ class DeviceRegistry:
         engine = result.scalars().first()
         if engine is not None:
             return engine
+        tombstone = await self.db.get(SettingRecord, "local_engine_deleted")
+        if tombstone is not None and tombstone.value.strip().lower() in (
+            "1",
+            "true",
+            "yes",
+            "on",
+        ):
+            return None
         engine = EngineRecord(
             name="本机",
             host="127.0.0.1",
@@ -167,6 +181,12 @@ class DeviceRegistry:
         for device in result.scalars().all():
             await self.db.delete(device)
 
+        if engine.kind == "local":
+            tombstone = await self.db.get(SettingRecord, "local_engine_deleted")
+            if tombstone is None:
+                self.db.add(SettingRecord(key="local_engine_deleted", value="true"))
+            else:
+                tombstone.value = "true"
         await self.db.delete(engine)
         await self.db.commit()
         return True

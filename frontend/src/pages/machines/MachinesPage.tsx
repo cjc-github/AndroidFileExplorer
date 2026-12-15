@@ -633,8 +633,11 @@ export function MachinesPage() {
 
   const confirmDelete = (engine: Engine) => {
     modal.confirm({
-      title: "删除该机器？",
-      content: "该机器下的设备记录也会一并删除",
+      title: "是否删除该机器？",
+      content:
+        engine.kind === "local"
+          ? "该机器下的设备记录也会一并删除；本机删除后不再自动登记"
+          : "该机器下的设备记录也会一并删除",
       okText: "删除",
       okButtonProps: { danger: true },
       cancelText: "取消",
@@ -787,7 +790,6 @@ export function MachinesPage() {
                   danger: true,
                   icon: <DeleteOutlined />,
                   label: "删除机器",
-                  disabled: record.kind === "local",
                 },
               ],
               onClick: ({ key }) => {
