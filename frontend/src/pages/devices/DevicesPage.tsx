@@ -51,7 +51,11 @@ import {
 } from "@/api";
 import { extractErrorMessage } from "@/api/request";
 import type { Device, DevicePage, DeviceStorage } from "@/api/types";
-import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
+import {
+  deviceStatusColor,
+  deviceStatusLabel,
+  deviceStatusLevel,
+} from "@/api/status";
 import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
 import {
@@ -511,14 +515,18 @@ export function DevicesPage() {
       dataIndex: "is_rooted",
       key: "is_rooted",
       width: isWorkbench ? 56 : 44,
-      render: (value: boolean) => (
-        <Typography.Text
-          type={value ? undefined : "secondary"}
-          style={value ? { color: "var(--warning)" } : undefined}
-        >
-          {value ? "是" : "否"}
-        </Typography.Text>
-      ),
+      render: (value: boolean) =>
+        isWorkbench && value ? (
+          // 工作台：对照稿 .tag-root 警示色小胶囊
+          <span className="wb-tag-root">root</span>
+        ) : (
+          <Typography.Text
+            type={value ? undefined : "secondary"}
+            style={value ? { color: "var(--warning)" } : undefined}
+          >
+            {value ? "是" : "否"}
+          </Typography.Text>
+        ),
     },
     {
       title: "来源",
@@ -554,12 +562,18 @@ export function DevicesPage() {
       dataIndex: "status",
       key: "status",
       width: 78,
-      render: (value: Device["status"]) => (
-        <Badge
-          status={deviceStatusColor[value] ?? "default"}
-          text={deviceStatusLabel[value] ?? value}
-        />
-      ),
+      render: (value: Device["status"]) =>
+        isWorkbench ? (
+          // 工作台：对照稿 .badge 语义色胶囊（带前置圆点）
+          <span className={`wb-status is-${deviceStatusLevel[value] ?? "off"}`}>
+            {deviceStatusLabel[value] ?? value}
+          </span>
+        ) : (
+          <Badge
+            status={deviceStatusColor[value] ?? "default"}
+            text={deviceStatusLabel[value] ?? value}
+          />
+        ),
     },
     {
       title: "系统",
@@ -985,7 +999,7 @@ export function DevicesPage() {
             <small>台</small>
           </div>
         </div>
-        <div className="wb-stat is-warn">
+        <div className="wb-stat is-danger">
           <div className="wb-stat-head">
             <span className="wb-stat-ico">
               <WarningOutlined />

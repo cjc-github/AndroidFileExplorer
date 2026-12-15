@@ -315,9 +315,10 @@ export function SettingsPage() {
         extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>只读参照</Typography.Text>}
       >
         <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          2026-11 评审时做的四套静态对照稿：独立 HTML、自带切换器，只用于对照留档，
-          <Typography.Text strong>不影响当前界面</Typography.Text>
-          —— 真正生效的是上面的「界面风格」。
+          2026-11 评审时做的四套静态对照稿：独立 HTML、自带切换器，保留为对照留档。
+          其中「双主题对照稿」的样式已集成到上面「界面风格」里的
+          <Typography.Text strong> AFE 工作台（浅色 / 深色）</Typography.Text>
+          —— 真正生效的仍是上面的「界面风格」，这里的链接只读不改当前界面。
         </Typography.Paragraph>
         <Space size={8} wrap>
           <Button href="/ui-preview/preview-all.html" target="_blank" rel="noreferrer">

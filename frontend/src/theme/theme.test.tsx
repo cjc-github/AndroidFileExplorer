@@ -48,6 +48,20 @@ describe("主题定义", () => {
     expect(findTheme("blue").config.token?.colorPrimary).toBe("#1668dc");
   });
 
+  it("工作台两套走双主题对照稿的色板（浅蓝 / 深紫）", () => {
+    const workbench = findTheme("workbench");
+    const workbenchDark = findTheme("workbench-dark");
+    expect(workbench.shell).toBe("workbench");
+    expect(workbenchDark.shell).toBe("workbench");
+    expect(workbench.config.token?.colorPrimary).toBe("#1d6fe8");
+    expect(workbenchDark.config.token?.colorPrimary).toBe("#7c5cff");
+    expect(workbench.config.token?.colorBgLayout).toBe("#f2f7fe");
+    expect(workbenchDark.config.token?.colorBgLayout).toBe("#070a12");
+    // 语义色取自对照稿，而不是默认 antd 色板
+    expect(workbench.config.token?.colorSuccess).toBe("#12a35a");
+    expect(workbenchDark.config.token?.colorSuccess).toBe("#34d399");
+  });
+
   it("未知/空值回落到默认主题", () => {
     expect(DEFAULT_THEME).toBe("blue");
     expect(findTheme("nope").key).toBe(DEFAULT_THEME);

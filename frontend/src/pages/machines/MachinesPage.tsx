@@ -1040,8 +1040,8 @@ export function MachinesPage() {
                   </span>
                 </span>
                 <span
-                  className={`wb-machine-badge machine-status-text ${
-                    engineOnline(engine.status) ? "is-online" : "is-offline"
+                  className={`wb-machine-badge wb-status machine-status-text ${
+                    engineOnline(engine.status) ? "is-ok" : "is-off"
                   }`}
                 >
                   {engineStatusLabel(engine.status)}
