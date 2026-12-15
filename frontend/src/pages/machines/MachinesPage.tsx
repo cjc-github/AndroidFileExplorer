@@ -61,47 +61,50 @@ import {
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
-const KIND_META: Record<
-  string,
-  { label: string; color: string | undefined; hint: string }
-> = {
-  local: { label: "本机 adb", color: undefined, hint: "本机 adb server" },
-  remote: { label: "agent", color: "blue", hint: "MDD agent 通道" },
-  ssh: { label: "SSH 直连", color: "purple", hint: "SSH 直连（零部署）" },
+const KIND_META: Record<string, { label: string; hint: string }> = {
+  local: { label: "直连", hint: "本机 adb server" },
+  remote: { label: "中间服务", hint: "MDD agent 通道" },
+  ssh: { label: "SSH", hint: "SSH 直连（零部署）" },
 };
 
-const engineStatusLabel: Record<string, string> = {
-  connected: "已连接",
-  disconnected: "未连接",
-  error: "异常",
-  unknown: "未探测",
-};
+const engineOnline = (status: string) => status === "connected";
+const engineStatusLabel = (status: string) =>
+  engineOnline(status) ? "在线" : "离线";
 
-const engineStatusColor: Record<string, string> = {
-  connected: "success",
-  disconnected: "default",
-  error: "error",
-  unknown: "warning",
-};
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to the selection-based copy path below.
+    }
+  }
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+  document.body.removeChild(textarea);
+  return copied;
+}
 
 /**
- * 表格的 scroll.x 用 "max-content" 时，宽度会被内容反向撑开：机器行展开后，
- * 里面那张设备表的固有宽度会把主表推到比卡片更宽，右侧「操作」列被裁掉，
- * 而全局又隐藏了滚动条，于是看起来界面一直往右伸出去。
- *
- * 按各列固定宽度求和给出最小宽度：rc-table 收到数字后改用固定布局，
- * 宽屏时铺满卡片、窄屏时在表格内部横向滚动，内容不再影响表的宽度。
+ * 机器主表与展开面板设备表的最小宽度：宽屏时表格铺满容器，其余列均分剩余宽度；
+ * 窄屏时只在表格内部横向滚动，右侧固定的操作列始终可见。用数字而非
+ * "max-content" 是为了防止展开后的内嵌表把外层主表反向撑宽。
  */
-function columnsMinWidth(
-  columns: readonly { width?: string | number }[],
-  extra = 0,
-): number {
-  return columns.reduce(
-    (sum, column) =>
-      sum + (typeof column.width === "number" ? column.width : 0),
-    extra,
-  );
-}
+const MACHINE_TABLE_MIN_WIDTH = 1040;
+const MACHINE_DEVICES_MIN_WIDTH = 760;
+const MACHINE_DEVICES_TABLE_HEIGHT = 240;
 
 /** Devices attributed to one machine, shown inside an expanded machine row. */
 function MachineDevicesPanel({ engine }: { engine: Engine }) {
@@ -226,7 +229,6 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
     {
       title: "设备",
       key: "device",
-      width: 220,
       render: (_, record) => (
         <div className="device-name">
           <Space size={6}>
@@ -252,17 +254,17 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
       title: "状态",
       dataIndex: "status",
       key: "status",
-      width: 90,
+      align: "center",
       render: (value: Device["status"]) => (
-        <Tag color={deviceStatusColor[value] ?? "default"}>
-          {deviceStatusLabel[value] ?? value}
-        </Tag>
+        <Badge
+          status={deviceStatusColor[value] ?? "default"}
+          text={deviceStatusLabel[value] ?? value}
+        />
       ),
     },
     {
       title: "系统",
       key: "system",
-      width: 150,
       render: (_, record) => (
         <Typography.Text style={{ fontSize: 12 }}>
           {record.android_version
@@ -277,13 +279,14 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
       title: "最后在线",
       dataIndex: "last_seen",
       key: "last_seen",
-      width: 160,
       render: (value: string | null) => formatServerTime(value),
     },
     {
       title: "操作",
       key: "actions",
-      width: 200,
+      width: 160,
+      fixed: "right",
+      className: "machine-devices-actions-cell",
       render: (_, record) => {
         const online = record.status === "online";
         const rootPending =
@@ -317,8 +320,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
           <Space size={4}>
             <Tooltip title="浏览该设备的文件目录">
               <Button
-                type="primary"
-                ghost
+                type="link"
                 size="small"
                 icon={<FileSearchOutlined />}
                 disabled={!online}
@@ -349,7 +351,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
               }}
             >
               <Tooltip title="更多操作">
-                <Button size="small" icon={<MoreOutlined />} />
+                <Button size="small" type="text" icon={<MoreOutlined />} />
               </Tooltip>
             </Dropdown>
           </Space>
@@ -427,7 +429,10 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
         columns={columns}
         loading={devicesQuery.isPending}
         pagination={false}
-        scroll={{ x: columnsMinWidth(columns ?? []) }}
+        scroll={{
+          x: MACHINE_DEVICES_MIN_WIDTH,
+          y: MACHINE_DEVICES_TABLE_HEIGHT,
+        }}
         locale={{
           emptyText: (
             <Empty
@@ -524,6 +529,8 @@ export function MachinesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Engine | null>(null);
   const [expandedRowKeys, setExpandedRowKeys] = useState<number[]>([]);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [form] = Form.useForm();
   const connectionMode = Form.useWatch("connection", form) ?? "agent";
 
@@ -534,6 +541,15 @@ export function MachinesPage() {
   });
 
   const engines = enginesQuery.data ?? [];
+  const pageCount = Math.max(1, Math.ceil(engines.length / pageSize));
+  const pagedEngines = engines.slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  );
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
+
   const connectedCount = engines.filter(
     (engine) => engine.status === "connected",
   ).length;
@@ -626,47 +642,66 @@ export function MachinesPage() {
     });
   };
 
+  const copyAddress = async (engine: Engine) => {
+    const copied = await copyTextToClipboard(`${engine.host}:${engine.port}`);
+    if (copied) message.success("复制成功");
+    else message.error("复制失败");
+  };
+
   const columns: TableProps<Engine>["columns"] = [
     {
       title: "名称",
       dataIndex: "name",
       key: "name",
-      width: 250,
-      render: (value: string | null, record) => {
+      render: (value: string | null, record) => (
+        <div className="device-name">
+          <Typography.Text strong>{value || record.host}</Typography.Text>
+        </div>
+      ),
+    },
+    {
+      title: "连接类别",
+      key: "kind",
+      render: (_, record) => {
         const meta = KIND_META[record.kind] ?? {
           label: record.kind,
-          color: undefined,
           hint: "",
         };
+        const hint = [
+          meta.hint,
+          record.kind === "ssh"
+            ? record.has_ssh_password
+              ? "已保存 SSH 密码"
+              : "使用本机 SSH 密钥"
+            : "",
+        ]
+          .filter(Boolean)
+          .join(" · ");
         return (
-          <div className="device-name">
-            <Space size={6}>
-              <Typography.Text strong>{value || record.host}</Typography.Text>
-              <Tag color={meta.color}>{meta.label}</Tag>
-            </Space>
-            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-              {meta.hint}
-            </Typography.Text>
-            {record.kind === "ssh" ? (
-              <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-                {record.has_ssh_password
-                  ? "已保存 SSH 密码"
-                  : "使用本机 SSH 密钥"}
-              </Typography.Text>
-            ) : null}
-          </div>
+          <Tooltip title={hint || undefined}>
+            <Typography.Text>{meta.label}</Typography.Text>
+          </Tooltip>
         );
       },
     },
     {
       title: "地址",
       key: "address",
-      width: 190,
+      className: "machine-address-cell",
       render: (_, record) => (
         <Typography.Text
-          type="secondary"
-          copyable
+          className="machine-address-copy"
+          role="button"
+          tabIndex={0}
+          title="点击复制地址"
           style={{ fontFamily: "ui-monospace, SFMono-Regular, monospace", fontSize: 12 }}
+          onClick={() => void copyAddress(record)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              void copyAddress(record);
+            }
+          }}
         >
           {record.host}:{record.port}
         </Typography.Text>
@@ -676,52 +711,41 @@ export function MachinesPage() {
       title: "状态",
       dataIndex: "status",
       key: "status",
-      width: 100,
-      render: (value: string, record) => (
-        <Space size={6}>
-          <Badge
-            status={(engineStatusColor[value] ?? "default") as "success" | "default" | "error" | "warning"}
-            text={engineStatusLabel[value] ?? value}
-          />
-          {record.last_error ? (
-            <Tooltip title={record.last_error}>
-              <ExclamationCircleOutlined style={{ color: "#ff4d4f" }} />
-            </Tooltip>
-          ) : null}
-        </Space>
-      ),
+      align: "center",
+      render: (value: string, record) => {
+        const online = engineOnline(value);
+        const statusText = (
+          <span
+            className={`machine-status-text ${online ? "is-online" : "is-offline"}`}
+          >
+            {engineStatusLabel(value)}
+          </span>
+        );
+        return !online && record.last_error ? (
+          <Tooltip title={record.last_error}>{statusText}</Tooltip>
+        ) : (
+          statusText
+        );
+      },
     },
     {
       title: "设备数",
       dataIndex: "device_count",
       key: "device_count",
-      width: 84,
-      render: (value: number) => (
-        <Tag
-          color={value > 0 ? "blue" : undefined}
-          style={{
-            minWidth: 34,
-            marginInlineEnd: 0,
-            textAlign: "center",
-            borderRadius: 999,
-          }}
-        >
-          {value}
-        </Tag>
-      ),
+      align: "center",
+      render: (value: number) => <Typography.Text>{value}</Typography.Text>,
     },
     {
       title: "最后探测",
       dataIndex: "last_seen",
       key: "last_seen",
-      width: 170,
       render: (value: string | null) => (
         <Space direction="vertical" size={0}>
           <Typography.Text style={{ fontSize: 12 }}>
-            {formatRelativeTime(value)}
+            {formatServerTime(value)}
           </Typography.Text>
           <Typography.Text type="secondary" style={{ fontSize: 11 }}>
-            {formatServerTime(value)}
+            {formatRelativeTime(value)}
           </Typography.Text>
         </Space>
       ),
@@ -729,26 +753,32 @@ export function MachinesPage() {
     {
       title: "操作",
       key: "actions",
-      width: 250,
+      width: 132,
+      fixed: "right",
+      className: "machine-actions-cell",
       render: (_, record) => (
         <Space size={4}>
-          <Button
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => openEdit(record)}
-          >
-            编辑
-          </Button>
-          <Button
-            size="small"
-            icon={<ApiOutlined />}
-            loading={
-              testMutation.isPending && testMutation.variables === record.id
-            }
-            onClick={() => testMutation.mutate(record.id)}
-          >
-            测试连接
-          </Button>
+          <Tooltip title="编辑机器">
+            <Button
+              size="small"
+              type="text"
+              icon={<EditOutlined />}
+              aria-label="编辑机器"
+              onClick={() => openEdit(record)}
+            />
+          </Tooltip>
+          <Tooltip title="测试连接">
+            <Button
+              size="small"
+              type="text"
+              icon={<ApiOutlined />}
+              aria-label="测试连接"
+              loading={
+                testMutation.isPending && testMutation.variables === record.id
+              }
+              onClick={() => testMutation.mutate(record.id)}
+            />
+          </Tooltip>
           <Dropdown
             menu={{
               items: [
@@ -766,7 +796,12 @@ export function MachinesPage() {
             }}
           >
             <Tooltip title="更多操作">
-              <Button size="small" icon={<MoreOutlined />} />
+              <Button
+                size="small"
+                type="text"
+                icon={<MoreOutlined />}
+                aria-label="更多操作"
+              />
             </Tooltip>
           </Dropdown>
         </Space>
@@ -804,7 +839,7 @@ export function MachinesPage() {
                 <span className="wb-stat-ico">
                   <CloudServerOutlined />
                 </span>
-                已连接机器
+                在线机器
               </div>
               <div className="wb-stat-val">
                 {connectedCount}
@@ -840,7 +875,7 @@ export function MachinesPage() {
                 <span className="wb-stat-ico">
                   <WarningOutlined />
                 </span>
-                连接异常
+                离线机器
               </div>
               <div className="wb-stat-val">
                 {disconnectedCount}
@@ -872,7 +907,7 @@ export function MachinesPage() {
             <span className="hero-stat-value is-success">
               {connectedCount}
             </span>
-            <span className="hero-stat-label">已连接</span>
+            <span className="hero-stat-label">在线</span>
           </div>
           <div className="hero-stat">
             <span
@@ -884,7 +919,7 @@ export function MachinesPage() {
             >
               {disconnectedCount}
             </span>
-            <span className="hero-stat-label">未连接</span>
+            <span className="hero-stat-label">离线</span>
           </div>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>
@@ -919,22 +954,34 @@ export function MachinesPage() {
                 <span className="wb-machine-name">
                   <b>{engine.name || engine.host}</b>
                   <span>
-                    {engine.kind} · {engine.host}:{engine.port}
+                    {(KIND_META[engine.kind]?.label ?? engine.kind)} ·{" "}
+                    {engine.host}:{engine.port}
                   </span>
                 </span>
-                <Badge
-                  className="wb-machine-badge"
-                  status={
-                    (engineStatusColor[engine.status] ??
-                      "default") as "success" | "default" | "error" | "warning"
-                  }
-                  text={engineStatusLabel[engine.status] ?? engine.status}
-                />
+                <span
+                  className={`wb-machine-badge machine-status-text ${
+                    engineOnline(engine.status) ? "is-online" : "is-offline"
+                  }`}
+                >
+                  {engineStatusLabel(engine.status)}
+                </span>
               </div>
               <div className="wb-kv">
                 <div>
                   <label>地址 / 端口</label>
-                  <strong>
+                  <strong
+                    className="machine-address-copy"
+                    role="button"
+                    tabIndex={0}
+                    title="点击复制地址"
+                    onClick={() => void copyAddress(engine)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        void copyAddress(engine);
+                      }
+                    }}
+                  >
                     {engine.host} : {engine.port}
                   </strong>
                 </div>
@@ -1022,12 +1069,30 @@ export function MachinesPage() {
         <Table
           rowKey="id"
           size="small"
-          dataSource={engines}
+          dataSource={pagedEngines}
           columns={columns}
           loading={enginesQuery.isPending}
           sticky
-          scroll={{ x: columnsMinWidth(columns ?? [], 52), y: height }}
-          pagination={false}
+          scroll={{ x: MACHINE_TABLE_MIN_WIDTH, y: height }}
+          pagination={{
+            current: page,
+            pageSize,
+            total: engines.length,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50, 100],
+            showTotal: (total, range) =>
+              range[0] === range[1]
+                ? `第 ${range[0]} 条 / 共 ${total} 条`
+                : `${range[0]}-${range[1]} 条 / 共 ${total} 条`,
+            onChange: (nextPage, nextPageSize) => {
+              if (nextPageSize !== pageSize) {
+                setPageSize(nextPageSize);
+                setPage(1);
+                return;
+              }
+              setPage(nextPage);
+            },
+          }}
           expandable={{
             expandedRowKeys,
             onExpandedRowsChange: (keys) =>
