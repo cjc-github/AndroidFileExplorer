@@ -28,6 +28,9 @@ case "$*" in
     echo "List of devices attached"
     printf 'FAKE123\\tdevice\\n'
     ;;
+  "-s FAKE123 shell getprop ro.serialno")
+    echo "FAKEHW123"
+    ;;
   *)
     echo "FAKE-OK: $*"
     ;;
@@ -76,6 +79,7 @@ def test_the_local_transport_finds_the_attached_devices(fake_adb):
     assert devices[0].serial == "FAKE123"
     assert devices[0].state == "device"
     assert devices[0].model == "Fake_X"
+    assert devices[0].hardware_id == "FAKEHW123"
 
 
 def test_the_local_transport_runs_a_shell_command(fake_adb):

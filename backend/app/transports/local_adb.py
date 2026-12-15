@@ -70,13 +70,33 @@ class LocalAdbTransport(Transport):
         except subprocess.TimeoutExpired as exc:
             raise TransportTimeoutError(f"adb 命令超时: {' '.join(args)}") from exc
 
+    def _hardware_id(self, serial: str) -> str | None:
+        """Read the device's own serial number (blocking, inside the thread)."""
+        for prop in ("ro.serialno", "ro.boot.serialno"):
+            try:
+                result = self._run(
+                    ["-s", serial, "shell", f"getprop {prop}"], timeout=5
+                )
+            except TransportError:
+                continue
+            if result.returncode != 0:
+                continue
+            value = (result.stdout or "").strip()
+            if value and "not found" not in value.lower() and "unknown" not in value.lower():
+                return value
+        return None
+
     async def list_devices(self) -> list[DeviceEntry]:
         def _call() -> list[DeviceEntry]:
             result = self._run(["devices", "-l"], timeout=DEFAULT_SHELL_TIMEOUT)
             if result.returncode != 0:
                 message = (result.stderr or result.stdout or "").strip()
                 raise TransportError(f"获取设备列表失败: {message}")
-            return parse_adb_devices(result.stdout)
+            entries = parse_adb_devices(result.stdout)
+            for entry in entries:
+                if entry.state == "device":
+                    entry.hardware_id = self._hardware_id(entry.serial)
+            return entries
 
         return await asyncio.to_thread(_call)
 
