@@ -270,6 +270,12 @@ body {
   line-height: 1.35;
 }
 
+/* 设备表列较多（含来源列），收窄单元格左右内边距，1440 宽仍不出现横向滚动 */
+.devices-table.ant-table-wrapper .ant-table.ant-table-small .ant-table-thead > tr > th,
+.devices-table.ant-table-wrapper .ant-table.ant-table-small .ant-table-tbody > tr > td {
+  padding-inline: 4px;
+}
+
 .path-breadcrumb {
   margin-bottom: 10px;
 }

@@ -2,25 +2,26 @@ import { useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
   Alert,
+  Badge,
   Button,
   Empty,
   Input,
   Space,
   Table,
-  Tag,
   Typography,
 } from "antd";
 import type { TableProps } from "antd";
 import { FolderOpenOutlined, SearchOutlined } from "@ant-design/icons";
 import { useEffect, useRef, useState } from "react";
 
-import { getDevicePage } from "@/api";
+import { getDevicePage, getEngineList } from "@/api";
 import { extractErrorMessage } from "@/api/request";
 import type { Device } from "@/api/types";
 import { deviceStatusColor, deviceStatusLabel } from "@/api/status";
 import { useRefreshInterval } from "@/hooks/useRefreshInterval";
 import { formatServerTime } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
+import { DeviceSourceCell } from "@/components/DeviceSource";
 
 /**
  * The entry point of the file browser.
@@ -67,6 +68,15 @@ export function FileBrowserPickerPage() {
     placeholderData: (previous) => previous,
   });
 
+  const enginesQuery = useQuery({
+    queryKey: ["engines"],
+    queryFn: getEngineList,
+    refetchInterval: Math.max(pollMs, 15000),
+  });
+  const enginesById = new Map(
+    (enginesQuery.data ?? []).map((engine) => [engine.id, engine]),
+  );
+
   const devices = devicesQuery.data?.items ?? [];
 
   const openBrowser = (device: Device) => {
@@ -91,6 +101,21 @@ export function FileBrowserPickerPage() {
       ),
     },
     {
+      title: "来源",
+      key: "source",
+      width: 160,
+      render: (_, record) => (
+        <DeviceSourceCell
+          device={record}
+          engine={
+            record.engine_id != null
+              ? enginesById.get(record.engine_id)
+              : undefined
+          }
+        />
+      ),
+    },
+    {
       title: "唯一标识 UID",
       dataIndex: "uid",
       key: "uid",
@@ -110,9 +135,10 @@ export function FileBrowserPickerPage() {
       key: "status",
       width: 110,
       render: (value: Device["status"]) => (
-        <Tag color={deviceStatusColor[value] ?? "default"}>
-          {deviceStatusLabel[value] ?? value}
-        </Tag>
+        <Badge
+          status={deviceStatusColor[value] ?? "default"}
+          text={deviceStatusLabel[value] ?? value}
+        />
       ),
     },
     {
@@ -128,7 +154,7 @@ export function FileBrowserPickerPage() {
       width: 140,
       render: (_, record) => (
         <Button
-          type="primary"
+          type="link"
           size="small"
           icon={<FolderOpenOutlined />}
           disabled={record.status !== "online"}

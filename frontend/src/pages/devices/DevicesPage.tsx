@@ -9,6 +9,7 @@ import {
 import {
   Alert,
   App,
+  Badge,
   Button,
   Descriptions,
   Drawer,
@@ -18,7 +19,6 @@ import {
   Modal,
   Space,
   Table,
-  Tag,
   Tooltip,
   Typography,
 } from "antd";
@@ -44,6 +44,7 @@ import {
   getDeviceDetail,
   getDevicePage,
   getDeviceStats,
+  getEngineList,
   tryRootDevice,
   unRootDevice,
   updateDeviceAlias,
@@ -61,6 +62,7 @@ import {
 } from "@/utils/format";
 import { useFillHeight } from "@/hooks/useFillHeight";
 import { RingGauge, UsageBar } from "@/components/RingGauge";
+import { DeviceSourceCell } from "@/components/DeviceSource";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
 /** How often the foreground polls the runtime state (requirement R3). */
@@ -106,9 +108,10 @@ function DeviceDetail({ device }: { device: Device }) {
           key: "status",
           label: "状态",
           children: (
-            <Tag color={deviceStatusColor[device.status] ?? "default"}>
-              {deviceStatusLabel[device.status] ?? device.status}
-            </Tag>
+            <Badge
+              status={deviceStatusColor[device.status] ?? "default"}
+              text={deviceStatusLabel[device.status] ?? device.status}
+            />
           ),
         },
         { key: "serial", label: "序列号", children: device.serial },
@@ -300,6 +303,15 @@ export function DevicesPage() {
   });
   const stats = statsQuery.data;
 
+  const enginesQuery = useQuery({
+    queryKey: ["engines"],
+    queryFn: getEngineList,
+    refetchInterval: Math.max(pollMs, 15000),
+  });
+  const enginesById = new Map(
+    (enginesQuery.data ?? []).map((engine) => [engine.id, engine]),
+  );
+
   const deviceName = (device: Device) =>
     device.alias ?? device.model ?? device.serial;
 
@@ -461,7 +473,7 @@ export function DevicesPage() {
     {
       title: "设备",
       key: "device",
-      width: isWorkbench ? 210 : 200,
+      width: isWorkbench ? 210 : 192,
       sorter: true,
       sortOrder: sortBy === "device" ? sortOrder : null,
       render: (_, record) => {
@@ -486,7 +498,6 @@ export function DevicesPage() {
                   style={{ cursor: "pointer", color: "#1668dc", fontSize: 12 }}
                 />
               </Tooltip>
-              {record.is_rooted ? <Tag color="gold">root</Tag> : null}
             </Space>
             <Typography.Text type="secondary" style={{ fontSize: 12 }}>
               {record.serial}
@@ -496,10 +507,39 @@ export function DevicesPage() {
       },
     },
     {
+      title: "Root",
+      dataIndex: "is_rooted",
+      key: "is_rooted",
+      width: isWorkbench ? 56 : 44,
+      render: (value: boolean) => (
+        <Typography.Text
+          type={value ? undefined : "secondary"}
+          style={value ? { color: "var(--warning)" } : undefined}
+        >
+          {value ? "是" : "否"}
+        </Typography.Text>
+      ),
+    },
+    {
+      title: "来源",
+      key: "source",
+      width: isWorkbench ? 120 : 118,
+      render: (_, record) => (
+        <DeviceSourceCell
+          device={record}
+          engine={
+            record.engine_id != null
+              ? enginesById.get(record.engine_id)
+              : undefined
+          }
+        />
+      ),
+    },
+    {
       title: "唯一标识 UID",
       dataIndex: "uid",
       key: "uid",
-      width: isWorkbench ? 112 : 126,
+      width: isWorkbench ? 112 : 114,
       render: (value: string) => (
         <Typography.Text
           type="secondary"
@@ -515,15 +555,16 @@ export function DevicesPage() {
       key: "status",
       width: 78,
       render: (value: Device["status"]) => (
-        <Tag color={deviceStatusColor[value] ?? "default"}>
-          {deviceStatusLabel[value] ?? value}
-        </Tag>
+        <Badge
+          status={deviceStatusColor[value] ?? "default"}
+          text={deviceStatusLabel[value] ?? value}
+        />
       ),
     },
     {
       title: "系统",
       key: "system",
-      width: isWorkbench ? 128 : 170,
+      width: isWorkbench ? 128 : 150,
       render: (_, record) => {
         const version = record.android_version;
         const api = record.api_level;
@@ -547,7 +588,7 @@ export function DevicesPage() {
     {
       title: "CPU",
       key: "cpu",
-      width: isWorkbench ? 148 : 130,
+      width: isWorkbench ? 148 : 92,
       render: (_, record) => {
         const cores = record.cpu_cores;
         const currentGhz =
@@ -622,7 +663,7 @@ export function DevicesPage() {
     {
       title: "内存",
       key: "memory",
-      width: isWorkbench ? 150 : 100,
+      width: isWorkbench ? 150 : 84,
       render: (_, record) => {
         const placeholder = metricPlaceholder(record);
         if (placeholder) return placeholder;
@@ -664,7 +705,7 @@ export function DevicesPage() {
     {
       title: "存储",
       key: "storage",
-      width: isWorkbench ? 160 : 170,
+      width: isWorkbench ? 160 : 148,
       render: (_, record) => {
         const placeholder = metricPlaceholder(record);
         if (placeholder) return placeholder;
@@ -700,7 +741,7 @@ export function DevicesPage() {
                   : `${label} 暂无数据`
               }
             >
-              <div style={{ width: 148, lineHeight: 1.5 }}>
+              <div style={{ width: 140, lineHeight: 1.5 }}>
                 <Typography.Text type="secondary" style={{ fontSize: 11 }}>
                   {label}
                 </Typography.Text>
@@ -733,7 +774,7 @@ export function DevicesPage() {
       title: "最后在线",
       dataIndex: "last_seen",
       key: "last_seen",
-      width: isWorkbench ? 134 : 160,
+      width: isWorkbench ? 134 : 116,
       sorter: true,
       sortOrder: sortBy === "last_seen" ? sortOrder : null,
       render: (value: string | null, record) => {
@@ -799,8 +840,7 @@ export function DevicesPage() {
           <Space size={4}>
             <Tooltip title="浏览该设备的文件目录">
               <Button
-                type="primary"
-                ghost
+                type="link"
                 size="small"
                 icon={<FileSearchOutlined />}
                 disabled={!online}
@@ -828,7 +868,7 @@ export function DevicesPage() {
               }}
             >
               <Tooltip title="更多操作">
-                <Button size="small" icon={<MoreOutlined />} />
+                <Button size="small" type="text" icon={<MoreOutlined />} />
               </Tooltip>
             </Dropdown>
           </Space>
@@ -1060,6 +1100,7 @@ export function DevicesPage() {
 
       <div ref={ref} className="table-fill">
         <Table
+          className="devices-table"
           rowKey="uid"
           size="small"
           dataSource={devices}
