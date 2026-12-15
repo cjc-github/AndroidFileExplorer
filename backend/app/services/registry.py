@@ -56,6 +56,24 @@ def build_device_uid(
     return hashlib.sha1(raw).hexdigest()[:16]
 
 
+def count_unique_devices(transport: Transport, entries: list[DeviceEntry]) -> int:
+    """How many distinct physical devices an adb listing represents.
+
+    The same device can show up twice (e.g. ``emulator-5554`` plus a
+    ``127.0.0.1:5555`` TCP alias). They share a hardware id and therefore a
+    registry UID; device counts must use that same identity so the machine
+    list agrees with the device table.
+    """
+    return len(
+        {
+            build_device_uid(
+                transport.kind, transport.endpoint, entry.serial, entry.hardware_id
+            )
+            for entry in entries
+        }
+    )
+
+
 @dataclass(slots=True)
 class DeviceContext:
     """Everything a request needs to talk to one device."""
@@ -388,11 +406,13 @@ class DeviceRegistry:
             seen_uids.add(record.uid)
 
         # Remember what THIS machine reported, independent of where the device
-        # rows end up being attributed.
+        # rows end up being attributed. Count distinct registry identities:
+        # duplicate adb transports (emulator serial + tcp alias) to the same
+        # device must not inflate the machine/device-list count mismatch.
         if engine_id is not None:
             engine = await self.db.get(EngineRecord, engine_id)
-            if engine is not None and engine.device_count != len(entries):
-                engine.device_count = len(entries)
+            if engine is not None and engine.device_count != len(seen_uids):
+                engine.device_count = len(seen_uids)
                 engine.updated_at = datetime.now(timezone.utc)
 
         # Devices of this machine that disappeared are offline, not deleted.

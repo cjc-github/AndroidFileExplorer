@@ -13,7 +13,7 @@ from app.db.session import get_session
 from app.logger import logger
 from app.models.device import EngineRecord
 from app.schemas.device import AdbConnectRequest, EngineCreate, EngineInfo, EngineUpdate
-from app.services.registry import DeviceRegistry
+from app.services.registry import DeviceRegistry, count_unique_devices
 from app.services.transport_resolver import TransportResolver
 from app.state import get_transport_resolver
 
@@ -110,12 +110,13 @@ async def create_engine(
             message=f"机器已登记，但探测失败: {exc}",
         )
 
-    engine.device_count = len(devices)
+    device_count = count_unique_devices(transport, devices)
+    engine.device_count = device_count
     await registry.update_engine_status(engine.id, "connected")
     await db.refresh(engine)
     return BaseResponse.success(
         data=EngineInfo.model_validate(engine),
-        message=f"机器已登记，探测到 {len(devices)} 台设备",
+        message=f"机器已登记，探测到 {device_count} 台设备",
     )
 
 
@@ -203,17 +204,19 @@ async def update_engine(
 
     message = "机器配置已保存"
     try:
-        devices = await resolver.for_engine(engine.id).list_devices()
+        transport = resolver.for_engine(engine.id)
+        devices = await transport.list_devices()
     except Exception as exc:  # noqa: BLE001 - the config is saved, probing is best effort
         logger.warning(f"Engine probe failed after update {engine.host}:{engine.port}: {exc}")
         await registry.update_engine_status(engine.id, "error", str(exc))
         await db.refresh(engine)
         message = f"机器配置已保存，但探测失败: {exc}"
     else:
-        engine.device_count = len(devices)
+        device_count = count_unique_devices(transport, devices)
+        engine.device_count = device_count
         await registry.update_engine_status(engine.id, "connected")
         await db.refresh(engine)
-        message = f"机器配置已保存，探测到 {len(devices)} 台设备"
+        message = f"机器配置已保存，探测到 {device_count} 台设备"
 
     return BaseResponse.success(EngineInfo.model_validate(engine), message=message)
 
@@ -253,16 +256,17 @@ async def test_engine(
             status_code=status.HTTP_502_BAD_GATEWAY, detail=f"连接失败: {exc}"
         ) from exc
 
-    engine.device_count = len(devices)
+    device_count = count_unique_devices(transport, devices)
+    engine.device_count = device_count
     await registry.update_engine_status(engine.id, "connected")
     await db.refresh(engine)
     return BaseResponse.success(
         {
             "engine_id": engine.id,
             "status": "connected",
-            "device_count": len(devices),
+            "device_count": device_count,
         },
-        message=f"连接成功，探测到 {len(devices)} 台设备",
+        message=f"连接成功，探测到 {device_count} 台设备",
     )
 
 

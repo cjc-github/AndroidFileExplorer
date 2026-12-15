@@ -316,6 +316,54 @@ def test_adb_connect_reaches_a_new_network_device(client, monkeypatch):
     assert serial in {item["serial"] for item in body["items"]}
 
 
+def test_adb_connect_alias_of_existing_device_counts_once(client, monkeypatch):
+    """A second adb transport to the same physical device (hardware id) must
+    not make the machine count disagree with the deduplicated device list."""
+    engines = client.get("/api/v1/engines").json()["data"]
+    local_id = next(engine["id"] for engine in engines if engine["kind"] == "local")
+    transport = client.transport
+    transport._devices = [
+        DeviceEntry(
+            serial="127.0.0.1:5555",
+            state="device",
+            model="sdk_gphone64_x86_64",
+            hardware_id="physical-emulator-1",
+        ),
+        DeviceEntry(
+            serial="emulator-5554",
+            state="device",
+            model="sdk_gphone64_x86_64",
+            hardware_id="physical-emulator-1",
+        ),
+    ]
+
+    async def _accept(self, target_serial):
+        return True, f"already connected to {target_serial}"
+
+    monkeypatch.setattr(FakeTransport, "connect", _accept)
+
+    response = client.post(
+        f"/api/v1/engines/{local_id}/adb-connect",
+        json={"ip": "127.0.0.1", "port": 5555},
+    )
+    assert response.status_code == 200
+
+    engine = next(
+        item
+        for item in client.get("/api/v1/engines").json()["data"]
+        if item["id"] == local_id
+    )
+    assert engine["device_count"] == 1
+    body = client.get(
+        "/api/v1/devices",
+        params={"page": 1, "page_size": 20, "engine_id": local_id},
+    ).json()["data"]
+    assert body["total"] == 1
+
+    probe = client.post(f"/api/v1/engines/{local_id}/test").json()["data"]
+    assert probe["device_count"] == 1
+
+
 def test_adb_connect_rejects_an_unreachable_address(client, monkeypatch):
     """A refused connect surfaces the raw adb output instead of a 500."""
 

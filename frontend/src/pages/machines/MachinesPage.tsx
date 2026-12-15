@@ -212,6 +212,7 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
       // The new device lands in the registry after the server-side sync, so
       // an immediate refetch shows it without waiting for the poll cycle.
       void invalidateDevices();
+      void queryClient.invalidateQueries({ queryKey: ["engines"] });
       message.success(`已连接 ${result.serial}`);
     },
     onError: (error: Error) => message.error(error.message || "连接失败"),
