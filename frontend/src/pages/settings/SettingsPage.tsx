@@ -22,11 +22,15 @@ import { useEnvironmentCheck } from "@/hooks/useEnvironmentCheck";
 import { THEMES, type ThemeKey } from "@/theme/themes";
 import { useAppTheme } from "@/theme/ThemeProvider";
 
+const ARCHIVE_ENABLED = import.meta.env.DEV;
+
 const SECTIONS = [
   { key: "general", label: "平台设置" },
   { key: "theme", label: "界面风格" },
   { key: "environment", label: "环境自检" },
-  { key: "archive", label: "设计稿存档" },
+  ...(ARCHIVE_ENABLED
+    ? [{ key: "archive", label: "设计稿存档" } as const]
+    : []),
 ] as const;
 
 type SectionKey = (typeof SECTIONS)[number]["key"];
@@ -55,7 +59,7 @@ export function SettingsPage() {
   const values = settingsQuery.data;
 
   // 左右两栏（方案 A）：左栏是区块标题菜单，右栏显示对应的具体实现。
-  // 四个 pane 常驻挂载、仅用 CSS 隐藏，切换时未保存的表单编辑不丢失。
+  // 各 pane 常驻挂载、仅用 CSS 隐藏，切换时未保存的表单编辑不丢失。
   const [activeSection, setActiveSection] = useState<SectionKey>("general");
 
   return (
@@ -239,36 +243,38 @@ export function SettingsPage() {
       </Card>
 
       </div>
-      <div
-        className={
-          activeSection === "archive"
-            ? "settings-pane is-active"
-            : "settings-pane"
-        }
-      >
-      <Card
-        title="设计稿存档"
-        extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>只读参照</Typography.Text>}
-      >
-        <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
-          2026-11 评审时做的四套静态对照稿：独立 HTML、自带切换器，保留为对照留档。
-          其中「双主题对照稿」的样式已集成到上面「界面风格」里的
-          <Typography.Text strong> AFE 工作台（浅色 / 深色）</Typography.Text>
-          —— 真正生效的仍是上面的「界面风格」，这里的链接只读不改当前界面。
-        </Typography.Paragraph>
-        <Space size={8} wrap>
-          <Button href="/ui-preview/preview-all.html" target="_blank" rel="noreferrer">
-            四风格对照稿
-          </Button>
-          <Button href="/ui-preview/optimized-ui.html" target="_blank" rel="noreferrer">
-            双主题对照稿
-          </Button>
-          <Button href="/ui-preview/index.html" target="_blank" rel="noreferrer" type="text">
-            方案说明
-          </Button>
-        </Space>
-      </Card>
-      </div>
+      {ARCHIVE_ENABLED ? (
+        <div
+          className={
+            activeSection === "archive"
+              ? "settings-pane is-active"
+              : "settings-pane"
+          }
+        >
+          <Card
+            title="设计稿存档"
+            extra={<Typography.Text type="secondary" style={{ fontSize: 12 }}>只读参照</Typography.Text>}
+          >
+            <Typography.Paragraph type="secondary" style={{ fontSize: 12 }}>
+              2026-11 评审时做的四套静态对照稿：独立 HTML、自带切换器，保留为对照留档。
+              其中「双主题对照稿」的样式已集成到上面「界面风格」里的
+              <Typography.Text strong> AFE 工作台（浅色 / 深色）</Typography.Text>
+              —— 真正生效的仍是上面的「界面风格」，这里的链接只读不改当前界面。
+            </Typography.Paragraph>
+            <Space size={8} wrap>
+              <Button href="/ui-preview/preview-all.html" target="_blank" rel="noreferrer">
+                四风格对照稿
+              </Button>
+              <Button href="/ui-preview/optimized-ui.html" target="_blank" rel="noreferrer">
+                双主题对照稿
+              </Button>
+              <Button href="/ui-preview/index.html" target="_blank" rel="noreferrer" type="text">
+                方案说明
+              </Button>
+            </Space>
+          </Card>
+        </div>
+      ) : null}
       </div>
     </div>
   );

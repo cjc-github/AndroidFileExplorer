@@ -1,8 +1,9 @@
+import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
 import react from "@vitejs/plugin-react";
-import { createLogger, defineConfig, type Logger } from "vite";
+import { createLogger, defineConfig, type Logger, type Plugin } from "vite";
 
 /**
  * 这些接口上的地址外部无法访问（回环别名、docker 网桥等），
@@ -40,9 +41,72 @@ function filterUnroutableNetworkUrls(logger: Logger): Logger {
   return logger;
 }
 
+const PREVIEW_DOCS_DIR = path.resolve(__dirname, "../docs/ui-preview");
+const PREVIEW_MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".ico": "image/x-icon",
+};
+
+/** 开发服务器按原 /ui-preview/* 地址提供 docs 下的静态对照稿，生产构建不打包。 */
+function serveUiPreviewDocs(): Plugin {
+  return {
+    name: "serve-ui-preview-docs",
+    configureServer(server) {
+      server.middlewares.use("/ui-preview", (req, res, next) => {
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        let pathname: string;
+        try {
+          pathname = decodeURIComponent((req.url ?? "/").split("?")[0] ?? "/");
+        } catch {
+          res.statusCode = 400;
+          res.end("Bad Request");
+          return;
+        }
+        const relative =
+          pathname === "/" || pathname === ""
+            ? "index.html"
+            : pathname.replace(/^\/+/, "");
+        const filePath = path.resolve(PREVIEW_DOCS_DIR, relative);
+        if (
+          filePath !== PREVIEW_DOCS_DIR &&
+          !filePath.startsWith(PREVIEW_DOCS_DIR + path.sep)
+        ) {
+          res.statusCode = 403;
+          res.end("Forbidden");
+          return;
+        }
+        const contentType = PREVIEW_MIME[path.extname(filePath).toLowerCase()];
+        if (!contentType) {
+          res.statusCode = 404;
+          res.end("Not Found");
+          return;
+        }
+        fs.readFile(filePath, (err, data) => {
+          if (err) {
+            res.statusCode = 404;
+            res.end("Not Found");
+            return;
+          }
+          res.setHeader("Content-Type", contentType);
+          if (req.method === "HEAD") {
+            res.end();
+            return;
+          }
+          res.end(data);
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig({
   customLogger: filterUnroutableNetworkUrls(createLogger()),
-  plugins: [react()],
+  plugins: [react(), serveUiPreviewDocs()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
