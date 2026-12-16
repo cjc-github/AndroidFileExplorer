@@ -33,7 +33,7 @@ Android 设备文件资源 / 文件管理能力：**远程机器连接配置**�
 
 Windows 上使用同目录的 `.bat`（双击即可，无需 PowerShell）：`setup.bat` 首次安装、
 `check-env.bat` 环境自检、`start.bat` 后台启动 / `stop.bat` 停止、`dev.bat` 前台开发。
-完整说明见 [scripts/README-Windows.md](scripts/README-Windows.md)。
+完整说明见 [docs/WINDOWS-SCRIPTS.md](docs/WINDOWS-SCRIPTS.md)。
 
 ## 三个界面 + 平台设置
 
@@ -206,7 +206,7 @@ antd 组件 token 也同步到同一套色板。工作台外壳的结构：
 | 双主题预览 | `http://<host>:10012/ui-preview/optimized-ui.html` | 顶栏太阳/月亮按钮，浅色 ⇄ 深色；样式已集成到「AFE 工作台」主题 |
 | 方案说明 | `http://<host>:10012/ui-preview/index.html` | 四套方案的差异说明 + iframe 实况预览 |
 
-对照稿源文件在 `frontend/public/ui-preview/`（Vite 的 `public/` 会原样映射到站点根，构建后同样可用），
+对照稿源文件在 `docs/ui-preview/`（开发服务器通过 `/ui-preview/*` 只读提供，不进入生产构建），
 Windows 上也可以双击同目录下的 `打开全部预览.cmd` / `打开预览.cmd` 直接用本地文件打开。
 
 ## 自包含架构
@@ -332,7 +332,9 @@ AndroidFileExplorer/
 │   ├── DEVELOPMENT-STANDARDS.md  开发标准与迭代准则（每条都有真实出处）
 │   ├── TECHNICAL_IMPLEMENTATION.md  技术实现方案（模块 / 链路 / 关键决策）
 │   ├── AGENT.md            设备侧 agent 使用与运维指南
-│   └── api-contract.md     HTTP 契约
+│   ├── WINDOWS-SCRIPTS.md  Windows 脚本使用说明
+│   ├── api-contract.md     HTTP 契约
+│   └── ui-preview/         四套界面方案静态对照稿（开发服务器 /ui-preview/*，不参与构建）
 ├── agent/                   设备侧代理（仅标准库 + adb，可单独部署）
 ├── backend/                FastAPI + SQLModel
 │   ├── app/
@@ -345,11 +347,11 @@ AndroidFileExplorer/
 │   ├── scripts/            e2e_demo / live_server_check / render_check_with_device / real_device_check / deploy_agent / stop_agent
 │   └── tests/              200 个 pytest 用例
 ├── frontend/               Vite + React 19 + antd 5 + TanStack Query + TanStack Router
-│   └── public/ui-preview/ 四套界面方案静态对照稿（/ui-preview/*，不参与应用逻辑）
 │   └── src/
 │       ├── api/            类型 + 请求封装（含 token 引导）
 │       ├── components/     ErrorBoundary（全局兜底）
 │       ├── hooks/          刷新间隔 / 环境自检等共享 query hook
+│       ├── styles/         全局样式分片（入口 styles.css 按顺序 @import）
 │       ├── theme/          界面风格定义 + ThemeProvider（localStorage 记忆）
 │       ├── utils/          格式化工具
 │       ├── layout/         AppLayout（竖排菜单：远程机器 / 设备资源 / 文件浏览 / 设置）
@@ -369,7 +371,7 @@ AndroidFileExplorer/
     ├── connect-remote-machine.sh   一键接入远程机器
     ├── install-agent.sh           一键部署设备侧 agent（自包含）
     ├── *.bat              Windows 同名脚本（setup / check-env / start / stop / dev）
-    └── README-Windows.md  Windows 脚本使用说明
+    └── README.md          脚本用途索引（Windows 说明见 docs/WINDOWS-SCRIPTS.md）
 ```
 
 ## 环境前置
