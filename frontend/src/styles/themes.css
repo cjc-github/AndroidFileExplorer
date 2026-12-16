@@ -1,0 +1,106 @@
+/* ------------------------------------------------------------------ */
+/* 主题层：默认的「蔚蓝科技」写在 :root 里，下面三套只覆盖变量。          */
+/* 与 src/theme/themes.ts 里的 antd token 一一对应，改色请两边一起改。   */
+/* ------------------------------------------------------------------ */
+
+:root[data-theme="glass"] {
+  --app-bg: #0b1020;
+  --surface: #111827;
+  --surface-muted: #151d2e;
+  --surface-hover: #182238;
+  --border: #1f2937;
+  --border-strong: #243044;
+  --text: #e5e7eb;
+  --text-dim: #b6bfcc;
+  --text-muted: #8b95a5;
+  --brand: #4c8dff;
+  --brand-2: #7ab0ff;
+  --brand-hover: #7ab0ff;
+  --brand-shadow: rgba(76, 141, 255, 0.35);
+  --brand-soft: rgba(76, 141, 255, 0.18);
+  --brand-soft-hover: rgba(76, 141, 255, 0.12);
+  --brand-soft-strong: rgba(76, 141, 255, 0.28);
+  --brand-chip: rgba(76, 141, 255, 0.16);
+  --hero-glow: rgba(40, 80, 160, 0.55);
+  --hero-from: #131c31;
+  --hero-to: #0f1526;
+  --panel-from: #131a2b;
+  --panel-to: #0f1526;
+  --panel-accent: #4c8dff;
+  --thumb: rgba(148, 163, 184, 0.45);
+  --thumb-hover: rgba(148, 163, 184, 0.7);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+:root[data-theme="minimal"] {
+  --app-bg: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f5f5f5;
+  --surface-hover: #f7f7f7;
+  --border: #ececec;
+  --border-strong: #e5e5e5;
+  --text: #111827;
+  --text-dim: #4b5563;
+  --text-muted: #8b95a5;
+  --brand: #111827;
+  --brand-2: #374151;
+  --brand-hover: #374151;
+  --brand-shadow: rgba(17, 24, 39, 0.22);
+  --brand-soft: #f1f5f9;
+  --brand-soft-hover: #f5f5f5;
+  --brand-soft-strong: #e5e7eb;
+  --brand-chip: #f3f4f6;
+  --hero-glow: rgba(0, 0, 0, 0.03);
+  --hero-from: #ffffff;
+  --hero-to: #ffffff;
+  --panel-from: #fafafa;
+  --panel-to: #f5f5f5;
+  --panel-accent: #9ca3af;
+  --thumb: rgba(15, 23, 42, 0.18);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.03);
+  --danger: #cf1322;
+}
+
+:root[data-theme="console"] {
+  --app-bg: #0d1117;
+  --surface: #111820;
+  --surface-muted: #0f1620;
+  --surface-hover: #16202c;
+  --border: #1f2a37;
+  --border-strong: #22303f;
+  --text: #d7e0ea;
+  --text-dim: #9fb0c2;
+  --text-muted: #7d8b9c;
+  --brand: #22d3ee;
+  --brand-2: #67e8f9;
+  --brand-hover: #67e8f9;
+  --brand-shadow: rgba(34, 211, 238, 0.3);
+  --brand-soft: rgba(34, 211, 238, 0.14);
+  --brand-soft-hover: rgba(34, 211, 238, 0.1);
+  --brand-soft-strong: rgba(34, 211, 238, 0.24);
+  --brand-chip: rgba(34, 211, 238, 0.12);
+  --hero-glow: rgba(23, 62, 80, 0.6);
+  --hero-from: #101a24;
+  --hero-to: #0d1117;
+  --panel-from: #101a22;
+  --panel-to: #0d141b;
+  --panel-accent: #22d3ee;
+  --thumb: rgba(148, 163, 184, 0.4);
+  --thumb-hover: rgba(148, 163, 184, 0.65);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45);
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #f87171;
+}
+
+/* 深色两套：原生控件（滚动条、输入框 caret、日期面板）跟着切。 */
+:root[data-theme="glass"],
+:root[data-theme="console"],
+:root[data-theme="workbench-dark"] {
+  color-scheme: dark;
+}
+
+

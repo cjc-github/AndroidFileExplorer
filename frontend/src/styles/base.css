@@ -1,0 +1,321 @@
+:root {
+  color-scheme: light;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* 主题变量：默认是「蔚蓝科技」浅色；其余三套在文件末尾按 [data-theme] 覆盖。
+     antd 组件的颜色由 ConfigProvider 的 algorithm + token 负责，这里只管应用
+     自己的骨架、hero、卡片壳与表格壳。 */
+  --app-bg: #f5f5f5;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-hover: #f7faff;
+  --border: #f0f0f0;
+  --border-strong: #e8edf4;
+  --text: #1f2733;
+  --text-dim: #595959;
+  --text-muted: #8b95a5;
+  --brand: #1668dc;
+  --brand-2: #3f8ff0;
+  --brand-hover: #4096ff;
+  --brand-shadow: rgba(22, 104, 220, 0.28);
+  --brand-soft: #e6f4ff;
+  --brand-soft-hover: #f0f7ff;
+  --brand-soft-strong: #dbeafe;
+  --brand-chip: #eef4fd;
+  --hero-glow: rgba(237, 245, 255, 1);
+  --hero-from: #f8fbff;
+  --hero-to: #ffffff;
+  --panel-from: #f8fbff;
+  --panel-to: #f4f7fc;
+  --panel-accent: #7cb2f7;
+  --thumb: rgba(15, 23, 42, 0.22);
+  --thumb-hover: rgba(15, 23, 42, 0.36);
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #cf1322;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* 全局隐藏滚动条轨道（保留滚动能力）：整页最右侧的滚动条来自 html/body，
+   这里统一隐藏，各内部滚动容器也会一并隐藏滚动条。 */
+html {
+  scrollbar-width: none;        /* Firefox */
+  -ms-overflow-style: none;     /* 旧版 IE/Edge */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* 内部滚动容器（设置页、侧边菜单）同样隐藏滚动条，保留滚动能力。 */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+/* 例外：表格的滚动容器在窄屏必须横向滚动（列被挤出卡片视野）。滚动条一起被
+   藏掉后，右侧的「操作」列看起来就像被裁掉了，而且没法发现还能滚。这里只给
+   表格恢复一条细的横向滚动条：内容不溢出时不会出现，纵向滚动条仍然隐藏。
+   注意：Chromium 里标准属性 scrollbar-width 一旦设置就会覆盖 ::-webkit-scrollbar，
+   导致 width:0 失效、右侧又冒出纵向细滚动条，所以只在不支持 WebKit 伪元素的
+   浏览器里用 scrollbar-width 兜底。 */
+.ant-table-body::-webkit-scrollbar,
+.ant-table-content::-webkit-scrollbar {
+  width: 0;
+  height: 8px;
+  display: block;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .ant-table-body,
+  .ant-table-content {
+    scrollbar-width: thin;
+  }
+}
+
+.ant-table-body::-webkit-scrollbar-thumb,
+.ant-table-content::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: var(--thumb);
+}
+
+.ant-table-body::-webkit-scrollbar-thumb:hover,
+.ant-table-content::-webkit-scrollbar-thumb:hover {
+  background: var(--thumb-hover);
+}
+
+.ant-table-body::-webkit-scrollbar-track,
+.ant-table-content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+body {
+  background: var(--app-bg);
+  color: var(--text);
+  overflow-y: hidden;
+}
+
+/* The shell always fits the viewport: the header and sider stay put and only
+   the page content (or an inner table body) scrolls. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: none;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.app-subtitle {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.app-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-sider {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: none;
+  width: 96px;
+  min-width: 96px;
+  padding: 10px 6px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.sider-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 8px;
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sider-item:hover {
+  background: var(--brand-soft-hover);
+  color: var(--brand);
+}
+
+.sider-item-active {
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-weight: 500;
+}
+
+.sider-icon {
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.sider-label {
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* The content area spans the full screen width: the sider hugs the left edge,
+   the content the right. Vertically it is a fixed region - pages scroll
+   internally so the header and menu never move. */
+.app-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px;
+  background: var(--surface);
+  margin: 0;
+}
+
+/* Every page root fills the content area; children with flex:1 grow to the
+   remaining height. min-height:0 lets flex children shrink below their
+   intrinsic content height, which is what keeps tall tables contained. */
+.page-fill {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  width: 100%;
+}
+
+.page-fill > * {
+  flex: none;
+}
+
+.page-fill > .page-scroll {
+  flex: 1;
+  min-height: 0;
+}
+
+/* Wraps a table so it occupies the leftover height and scrolls internally
+   instead of pushing the whole page taller. */
+.table-fill {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* 设备少时 antd 的表体只有一行高，下方会露出页面背景，看起来像「表格没铺开」。
+   页面把可用高度以 --fill-height 传给这里，让表体本身撑满剩余空间
+   （= scroll.y 的 max-height），底部边框与分页始终贴住容器下沿。 */
+.table-fill .ant-table-body {
+  min-height: var(--fill-height, 0px);
+}
+
+/* 设置页「界面风格」下拉里的两色小样：一眼看出底色与主色 */
+.theme-swatch {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1px solid var(--border-strong);
+  vertical-align: -4px;
+}
+
+.device-name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.35;
+}
+
+/* 设备表列较多（含来源列），收窄单元格左右内边距，1440 宽仍不出现横向滚动 */
+.devices-table.ant-table-wrapper .ant-table.ant-table-small .ant-table-thead > tr > th,
+.devices-table.ant-table-wrapper .ant-table.ant-table-small .ant-table-tbody > tr > td {
+  padding-inline: 4px;
+}
+
+.file-table .ant-table-cell {
+  overflow-wrap: anywhere;
+}
+
+.file-table .file-name-cell {
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-space {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-space-item {
+  min-width: 0;
+}
+
+.file-table .file-name-cell .ant-typography {
+  word-break: break-word;
+}
+
+.file-table .ant-table-cell.file-actions-cell {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.file-table .ant-table-cell.file-actions-cell .ant-space {
+  flex-wrap: nowrap;
+}
+
+.path-breadcrumb {
+  margin-bottom: 10px;
+}
+
+.crumb-link {
+  cursor: pointer;
+  color: var(--brand);
+}
+
+.crumb-link:hover {
+  color: var(--brand-hover);
+}
+
