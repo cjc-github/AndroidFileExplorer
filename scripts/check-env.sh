@@ -10,10 +10,18 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-VENV_PY="${ROOT_DIR}/.venv/bin/python"
+VENV_DIR="${ROOT_DIR}/.venv"
+VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_ONLY=0
 FAILED=0
 WARNED=0
+
+# Run the local venv interpreter with a clean Python environment so inherited
+# PYTHONPATH / user site-packages cannot mask missing backend dependencies.
+run_venv_python() {
+  env -u PYTHONPATH -u PYTHONHOME -u PYTHONSTARTUP -u PYTHONUSERBASE \
+    PYTHONNOUSERSITE=1 "${VENV_PY}" "$@"
+}
 
 for arg in "$@"; do
   case "${arg}" in
@@ -41,8 +49,8 @@ fail() { echo "[fail] $*"; FAILED=1; }
 echo "=== 本地环境检查 ==="
 
 if [[ -x "${VENV_PY}" ]]; then
-  PY_VERSION="$("${VENV_PY}" -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || echo unknown)"
-  if "${VENV_PY}" - <<'PY' >/dev/null 2>&1
+  PY_VERSION="$(run_venv_python -c 'import sys; print(".".join(map(str, sys.version_info[:3])))' 2>/dev/null || echo unknown)"
+  if run_venv_python - <<'PY' >/dev/null 2>&1
 import sys
 raise SystemExit(0 if sys.version_info >= (3, 10) else 1)
 PY
@@ -56,7 +64,7 @@ else
 fi
 
 if [[ -x "${VENV_PY}" ]]; then
-  if "${VENV_PY}" - <<'PY' >/dev/null 2>&1
+  if run_venv_python - <<'PY' >/dev/null 2>&1
 import fastapi, uvicorn, sqlmodel, aiosqlite, dotenv, loguru
 PY
   then
@@ -65,7 +73,7 @@ PY
     fail "后端依赖缺失：.venv/bin/pip install -r backend/requirements.txt"
   fi
 
-  if "${VENV_PY}" -c "import asyncssh" >/dev/null 2>&1; then
+  if run_venv_python -c "import asyncssh" >/dev/null 2>&1; then
     ok "SSH 直连依赖 asyncssh 可用"
   else
     warn "未安装 asyncssh：SSH 直连不可用；执行 .venv/bin/pip install asyncssh"

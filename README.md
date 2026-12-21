@@ -403,6 +403,9 @@ cd frontend && npm install && cd ..
 ./scripts/start.sh
 ```
 
+启动脚本固定使用项目根目录的 `.venv/bin/python`，并在启动的子进程中隔离
+`PYTHONPATH` / `PYTHONHOME` 等变量，不会修改或污染系统 Python 环境。
+
 ## 验证
 
 ```bash

@@ -8,6 +8,8 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHON="${ROOT_DIR}/.venv/bin/python"
+[[ -x "${PYTHON}" ]] || PYTHON="python3"
 API="${API_BASE:-http://127.0.0.1:8010/api/v1}"
 
 HOST="${1:-}"
@@ -37,7 +39,7 @@ RESPONSE="$(curl -s -X POST "${API}/engines" \
   -d "{\"name\":\"${NAME}\",\"host\":\"${HOST}\",\"port\":${PORT},\"kind\":\"remote\"}")"
 echo "  ${RESPONSE}"
 
-ENGINE_ID="$(printf '%s' "${RESPONSE}" | python3 -c "
+ENGINE_ID="$(printf '%s' "${RESPONSE}" | "${PYTHON}" -c "
 import json,sys
 try:
     print(json.load(sys.stdin)['data']['id'])
@@ -52,11 +54,11 @@ fi
 
 echo
 echo "=== 3. 测试连接 ==="
-curl -s -X POST "${API}/engines/${ENGINE_ID}/test" | python3 -m json.tool 2>/dev/null | head -12
+curl -s -X POST "${API}/engines/${ENGINE_ID}/test" | "${PYTHON}" -m json.tool 2>/dev/null | head -12
 
 echo
 echo "=== 4. 同步设备 ==="
-curl -s "${API}/devices?refresh=true" | python3 -c "
+curl -s "${API}/devices?refresh=true" | "${PYTHON}" -c "
 import json,sys
 d=json.load(sys.stdin).get('data') or []
 print(f'  设备数: {len(d)}')

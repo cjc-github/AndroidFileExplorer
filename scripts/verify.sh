@@ -20,8 +20,21 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-VENV_PY="${ROOT_DIR}/.venv/bin/python"
+VENV_DIR="${ROOT_DIR}/.venv"
+VENV_PY="${VENV_DIR}/bin/python"
 FAILED=0
+
+# Run every Python-based check inside the project-local venv and strip
+# inherited Python settings that could point at system packages.
+if [[ -x "${VENV_PY}" ]]; then
+  export VIRTUAL_ENV="${VENV_DIR}"
+  case ":${PATH}:" in
+    *":${VENV_DIR}/bin:"*) ;;
+    *) export PATH="${VENV_DIR}/bin:${PATH}" ;;
+  esac
+  unset PYTHONHOME PYTHONPATH PYTHONSTARTUP PYTHONUSERBASE
+  export PYTHONNOUSERSITE=1
+fi
 
 # The frontend needs node >= 20; the default node on some hosts is too old.
 export NVM_DIR="${HOME}/.nvm"

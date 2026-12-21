@@ -13,6 +13,8 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHON="${ROOT_DIR}/.venv/bin/python"
+[[ -x "${PYTHON}" ]] || PYTHON="python3"
 BASE_URL="${1:-http://127.0.0.1:10012}"
 UID_ARG="${2:-}"
 
@@ -27,7 +29,7 @@ if [[ -z "${UID_ARG}" ]]; then
   # Take the first ONLINE device from the API.  An offline device cannot
   # serve any file operation, so falling back to it would produce a wall of
   # false failures; without an online device the check is simply skipped.
-  UID_ARG="$(curl -s "${BASE_URL%/}/../api/v1/devices" 2>/dev/null | python3 -c "
+  UID_ARG="$(curl -s "${BASE_URL%/}/../api/v1/devices" 2>/dev/null | "${PYTHON}" -c "
 import json,sys
 try:
     devices = json.load(sys.stdin).get('data') or []

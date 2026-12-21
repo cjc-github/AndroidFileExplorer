@@ -16,6 +16,10 @@
 # only way to catch runtime failures (e.g. mismatched react/react-dom).
 set -uo pipefail
 
+ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+PYTHON="${ROOT_DIR}/.venv/bin/python"
+[[ -x "${PYTHON}" ]] || PYTHON="python3"
+
 BASE_URL="${BASE_URL:-http://127.0.0.1:10012}"
 ONLY_PAGE=""
 EXPECT_DEVICE="no"
@@ -52,7 +56,7 @@ check() {
 # device_uid: the uid of an online device, empty when there is none
 device_uid() {
   curl -s --max-time 10 "${BASE_URL}/api/v1/devices" 2>/dev/null \
-    | python3 -c "
+    | "${PYTHON}" -c "
 import json, sys
 try:
     rows = (json.load(sys.stdin).get('data') or [])

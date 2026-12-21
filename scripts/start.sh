@@ -9,12 +9,30 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 LOG_DIR="${ROOT_DIR}/logs"
-VENV_PY="${ROOT_DIR}/.venv/bin/python"
+VENV_DIR="${ROOT_DIR}/.venv"
+VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_PORT="${SERVER_PORT:-8010}"
 FRONTEND_PORT="${FRONTEND_PORT:-10012}"
 BIND_HOST="${BIND_HOST:-0.0.0.0}"
 
 mkdir -p "${LOG_DIR}"
+
+activate_venv() {
+  if [[ ! -x "${VENV_PY}" ]]; then
+    echo "[error] 缺少本地虚拟环境：${VENV_PY}" >&2
+    return 1
+  fi
+  # Don't source .venv/bin/activate: its absolute VIRTUAL_ENV path goes stale
+  # when the project directory moves.  Exports here stay inside this script and
+  # its child processes, never touching the caller's system environment.
+  export VIRTUAL_ENV="${VENV_DIR}"
+  case ":${PATH}:" in
+    *":${VENV_DIR}/bin:"*) ;;
+    *) export PATH="${VENV_DIR}/bin:${PATH}" ;;
+  esac
+  unset PYTHONHOME PYTHONPATH PYTHONSTARTUP PYTHONUSERBASE
+  export PYTHONNOUSERSITE=1
+}
 
 stop_services() {
   pkill -f "app.main" 2>/dev/null || true
@@ -44,6 +62,7 @@ stop_services
 # --- backend -------------------------------------------------------------
 (
   cd "${ROOT_DIR}/backend"
+  activate_venv
   SERVER_HOST="${BIND_HOST}" SERVER_PORT="${BACKEND_PORT}" \
     nohup "${VENV_PY}" -m app.main > "${LOG_DIR}/backend.log" 2>&1 &
   echo $! > "${LOG_DIR}/backend.pid"
