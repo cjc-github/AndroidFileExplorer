@@ -26,7 +26,7 @@ Android 设备文件资源 / 文件管理能力：**远程机器连接配置**�
 表格高度自适应视口（表头固定、分页与表格底边不被裁切），平台设置页滚动时卡片标题栏吸在顶部。
 
 ```bash
-./scripts/start.sh          # 后台启动两个服务，日志在 ./logs/
+./scripts/start.sh          # 后台启动两个服务，日志在 backend/logs/ 与 frontend/logs/
 ./scripts/start.sh stop     # 停止
 ./scripts/dev.sh            # 前台启动（Ctrl+C 退出）
 ```

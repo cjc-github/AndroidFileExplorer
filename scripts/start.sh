@@ -4,18 +4,19 @@
 #   ./scripts/start.sh          # backend :8010 + frontend :10012 (0.0.0.0)
 #   ./scripts/start.sh stop     # stop both
 #
-# Logs go to <project>/logs/.
+# Logs go to <project>/backend/logs/ and <project>/frontend/logs/.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-LOG_DIR="${ROOT_DIR}/logs"
+BACKEND_LOG_DIR="${ROOT_DIR}/backend/logs"
+FRONTEND_LOG_DIR="${ROOT_DIR}/frontend/logs"
 VENV_DIR="${ROOT_DIR}/.venv"
 VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_PORT="${SERVER_PORT:-8010}"
 FRONTEND_PORT="${FRONTEND_PORT:-10012}"
 BIND_HOST="${BIND_HOST:-0.0.0.0}"
 
-mkdir -p "${LOG_DIR}"
+mkdir -p "${BACKEND_LOG_DIR}" "${FRONTEND_LOG_DIR}"
 
 activate_venv() {
   if [[ ! -x "${VENV_PY}" ]]; then
@@ -64,8 +65,8 @@ stop_services
   cd "${ROOT_DIR}/backend"
   activate_venv
   SERVER_HOST="${BIND_HOST}" SERVER_PORT="${BACKEND_PORT}" \
-    nohup "${VENV_PY}" -m app.main > "${LOG_DIR}/backend.log" 2>&1 &
-  echo $! > "${LOG_DIR}/backend.pid"
+    nohup "${VENV_PY}" -m app.main > "${BACKEND_LOG_DIR}/backend.log" 2>&1 &
+  echo $! > "${BACKEND_LOG_DIR}/backend.pid"
 )
 
 # --- frontend ------------------------------------------------------------
@@ -75,8 +76,8 @@ stop_services
   # shellcheck disable=SC1091
   [[ -s "${NVM_DIR}/nvm.sh" ]] && source "${NVM_DIR}/nvm.sh" && nvm use 22 >/dev/null 2>&1
   nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" \
-    > "${LOG_DIR}/frontend.log" 2>&1 &
-  echo $! > "${LOG_DIR}/frontend.pid"
+    > "${FRONTEND_LOG_DIR}/frontend.log" 2>&1 &
+  echo $! > "${FRONTEND_LOG_DIR}/frontend.pid"
 )
 
 wait_for_port() {
@@ -92,19 +93,19 @@ wait_for_port() {
 }
 
 if wait_for_port "${BACKEND_PORT}"; then
-  echo "[backend] http://${BIND_HOST}:${BACKEND_PORT}  (pid $(cat "${LOG_DIR}/backend.pid"))"
+  echo "[backend] http://${BIND_HOST}:${BACKEND_PORT}  (pid $(cat "${BACKEND_LOG_DIR}/backend.pid"))"
 else
   echo "[error] 后端未能在 ${BACKEND_PORT} 端口启动，日志：" >&2
-  tail -30 "${LOG_DIR}/backend.log" >&2 || true
+  tail -30 "${BACKEND_LOG_DIR}/backend.log" >&2 || true
   exit 1
 fi
 
 if wait_for_port "${FRONTEND_PORT}"; then
-  echo "[frontend] http://${BIND_HOST}:${FRONTEND_PORT}  (pid $(cat "${LOG_DIR}/frontend.pid"))"
+  echo "[frontend] http://${BIND_HOST}:${FRONTEND_PORT}  (pid $(cat "${FRONTEND_LOG_DIR}/frontend.pid"))"
 else
   echo "[error] 前端未能在 ${FRONTEND_PORT} 端口启动，日志：" >&2
-  tail -30 "${LOG_DIR}/frontend.log" >&2 || true
+  tail -30 "${FRONTEND_LOG_DIR}/frontend.log" >&2 || true
   exit 1
 fi
 
-echo "[logs] ${LOG_DIR}"
+echo "[logs] backend: ${BACKEND_LOG_DIR}  frontend: ${FRONTEND_LOG_DIR}"

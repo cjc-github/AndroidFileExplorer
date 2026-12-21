@@ -1,6 +1,6 @@
 @echo off
 rem AndroidFileExplorer launcher (Windows, pure batch - no PowerShell).
-rem Starts backend :8010 + frontend :10012 detached, logs into logs\, PID in logs\*.pid,
+rem Starts backend :8010 + frontend :10012 detached, logs into backend\logs\ and frontend\logs\, PIDs in the same dirs,
 rem and waits until both ports are actually listening before returning.
 rem
 rem Usage: start.bat [start^|stop^|status^|restart] [-tail]
@@ -21,8 +21,10 @@ set "SCRIPTDIR=%~dp0"
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
 set "CODE=0"
-set "LOGDIR=%ROOT%\logs"
-if not exist "%LOGDIR%" mkdir "%LOGDIR%" >nul 2>&1
+set "BACKEND_LOGDIR=%ROOT%\backend\logs"
+set "FRONTEND_LOGDIR=%ROOT%\frontend\logs"
+if not exist "%BACKEND_LOGDIR%" mkdir "%BACKEND_LOGDIR%" >nul 2>&1
+if not exist "%FRONTEND_LOGDIR%" mkdir "%FRONTEND_LOGDIR%" >nul 2>&1
 
 set "PY=%VENV_PY%"
 if not defined PY set "PY=%ROOT%\.venv\Scripts\python.exe"
@@ -94,7 +96,7 @@ rem 用临时辅助 bat 启动，避免在 start 参数里嵌套引号（路径�
 >>"%TEMP%\afe-run-backend.bat" echo set "SERVER_HOST=%HOST%"
 >>"%TEMP%\afe-run-backend.bat" echo set "SERVER_PORT=%BPORT%"
 >>"%TEMP%\afe-run-backend.bat" echo cd /d "%ROOT%\backend"
->>"%TEMP%\afe-run-backend.bat" echo "%PY%" -m app.main 1^>^> "%LOGDIR%\backend.log" 2^>^> "%LOGDIR%\backend.err.log"
+>>"%TEMP%\afe-run-backend.bat" echo "%PY%" -m app.main 1^>^> "%BACKEND_LOGDIR%\backend.log" 2^>^> "%BACKEND_LOGDIR%\backend.err.log"
 start "AFE-Backend" /min cmd /c "%TEMP%\afe-run-backend.bat"
 
 rem ---- 前端 ----
@@ -107,43 +109,43 @@ if not exist "%ROOT%\frontend\node_modules" (
 )
 >"%TEMP%\afe-run-frontend.bat" echo @echo off
 >>"%TEMP%\afe-run-frontend.bat" echo cd /d "%ROOT%\frontend"
->>"%TEMP%\afe-run-frontend.bat" echo call npm run dev -- --port %FPORT% --host %HOST% 1^>^> "%LOGDIR%\frontend.log" 2^>^> "%LOGDIR%\frontend.err.log"
+>>"%TEMP%\afe-run-frontend.bat" echo call npm run dev -- --port %FPORT% --host %HOST% 1^>^> "%FRONTEND_LOGDIR%\frontend.log" 2^>^> "%FRONTEND_LOGDIR%\frontend.err.log"
 start "AFE-Frontend" /min cmd /c "%TEMP%\afe-run-frontend.bat"
 
 rem ---- 等待端口就绪 ----
 call :WAIT_PORT %BPORT% 35
 if not "%WAITOK%"=="1" (
   echo [error] 后端未能在 %BPORT% 端口启动，日志尾部：
-  call :TAIL_LINES "%LOGDIR%\backend.err.log" 30
-  call :TAIL_LINES "%LOGDIR%\backend.log" 30
+  call :TAIL_LINES "%BACKEND_LOGDIR%\backend.err.log" 30
+  call :TAIL_LINES "%BACKEND_LOGDIR%\backend.log" 30
   set "CODE=1"
   goto :FINISH
 )
 call :PID_ON_PORT %BPORT%
 rem 重定向前置：echo 1234>file 会被 cmd 当成句柄 4 的重定向
 if defined PORT_PID (
-  >"%LOGDIR%\backend.pid" echo %PORT_PID%
+  >"%BACKEND_LOGDIR%\backend.pid" echo %PORT_PID%
 )
 echo [afe] 后端就绪  http://%DHOST%:%BPORT%  (pid %PORT_PID%)
 
 call :WAIT_PORT %FPORT% 35
 if not "%WAITOK%"=="1" (
   echo [error] 前端未能在 %FPORT% 端口启动，日志尾部：
-  call :TAIL_LINES "%LOGDIR%\frontend.err.log" 30
-  call :TAIL_LINES "%LOGDIR%\frontend.log" 30
+  call :TAIL_LINES "%FRONTEND_LOGDIR%\frontend.err.log" 30
+  call :TAIL_LINES "%FRONTEND_LOGDIR%\frontend.log" 30
   set "CODE=1"
   goto :FINISH
 )
 call :PID_ON_PORT %FPORT%
 if defined PORT_PID (
-  >"%LOGDIR%\frontend.pid" echo %PORT_PID%
+  >"%FRONTEND_LOGDIR%\frontend.pid" echo %PORT_PID%
 )
 echo [afe] 前端就绪  http://%DHOST%:%FPORT%  (pid %PORT_PID%)
 
 echo.
 echo [afe] 访问界面: http://%DHOST%:%FPORT%
 echo [afe] API 文档: http://%DHOST%:%BPORT%/docs
-echo [afe] 日志目录: %LOGDIR%
+echo [afe] 日志目录: 后端 %BACKEND_LOGDIR%，前端 %FRONTEND_LOGDIR%
 echo [afe] 停止服务: scripts\stop.bat
 
 if defined TAILFLAG goto :TAIL_VIEW
@@ -181,7 +183,7 @@ echo 后端  :%BPORT%  PID=%BPID%  端口 %BPORT% %BLISTEN%  (%BSTATE%)
 echo 前端  :%FPORT%  PID=%FPID%  端口 %FPORT% %FLISTEN%  (%FSTATE%)
 echo 访问  : http://%DHOST%:%FPORT%
 echo API   : http://%DHOST%:%BPORT%/docs
-echo 日志  : %LOGDIR%
+echo 日志  : 后端 %BACKEND_LOGDIR%，前端 %FRONTEND_LOGDIR%
 set "CODE=0"
 goto :FINISH
 
@@ -199,14 +201,16 @@ rem 兜底：只清理仍监听本项目端口、且进程名属于 python/node 
 rem 避免误杀占用同端口的其他程序（IDE、宿主应用等）
 call :KILL_PORT_OWNER %BPORT%
 call :KILL_PORT_OWNER %FPORT%
-del "%LOGDIR%\backend.pid" "%LOGDIR%\frontend.pid" >nul 2>&1
+del "%BACKEND_LOGDIR%\backend.pid" "%FRONTEND_LOGDIR%\frontend.pid" >nul 2>&1
 echo [afe] 服务已停止
 goto :eof
 
 :KILL_PIDFILE
-if not exist "%LOGDIR%\%~1.pid" goto :eof
+set "PIDDIR=%BACKEND_LOGDIR%"
+if /I "%~1"=="frontend" set "PIDDIR=%FRONTEND_LOGDIR%"
+if not exist "%PIDDIR%\%~1.pid" goto :eof
 set "KP="
-set /p KP=<"%LOGDIR%\%~1.pid"
+set /p KP=<"%PIDDIR%\%~1.pid"
 if not defined KP goto :eof
 call :IS_PID_ALIVE %KP%
 if "%PIDALIVE%"=="1" goto :KP_KILL
@@ -234,8 +238,10 @@ goto :eof
 
 :READ_PID
 set "RDPID="
-if not exist "%LOGDIR%\%~1.pid" goto :eof
-set /p RDPID=<"%LOGDIR%\%~1.pid"
+set "PIDDIR=%BACKEND_LOGDIR%"
+if /I "%~1"=="frontend" set "PIDDIR=%FRONTEND_LOGDIR%"
+if not exist "%PIDDIR%\%~1.pid" goto :eof
+set /p RDPID=<"%PIDDIR%\%~1.pid"
 goto :eof
 
 :IS_PID_ALIVE
@@ -293,10 +299,10 @@ echo [afe] 持续刷新日志视图（Ctrl+C 退出跟踪，服务继续运行�
 :TAIL_LOOP
 cls
 echo === backend.log (最后 20 行) ===
-call :TAIL_LINES "%LOGDIR%\backend.log" 20
+call :TAIL_LINES "%BACKEND_LOGDIR%\backend.log" 20
 echo.
 echo === frontend.log (最后 20 行) ===
-call :TAIL_LINES "%LOGDIR%\frontend.log" 20
+call :TAIL_LINES "%FRONTEND_LOGDIR%\frontend.log" 20
 echo.
 echo === 刷新中… Ctrl+C 退出跟踪 ===
 ping -n 3 127.0.0.1 >nul
@@ -308,7 +314,7 @@ rem ============================================================
 :FINISH
 if not "%CODE%"=="0" (
   echo.
-  echo [afe] 命令退出码 %CODE%。日志见 %LOGDIR%
+  echo [afe] 命令退出码 %CODE%。日志见 后端 %BACKEND_LOGDIR%，前端 %FRONTEND_LOGDIR%
   if not defined NOPAUSE pause
   endlocal & exit /b %CODE%
 )

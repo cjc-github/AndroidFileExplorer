@@ -5,7 +5,7 @@
 > 或门禁（`scripts/verify.sh` 六步全绿）。
 > 未勾选项为已知的待实现功能，按优先级排列。
 
-最后更新：2026-12-21 · 启动脚本本地 venv 隔离（check-env / dev.sh backend 实测）；后端 pytest 210 passed / 前端 vitest 59 passed / 渲染门禁沿用上轮记录
+最后更新：2026-12-21 · 启动脚本本地 venv 隔离与日志目录按服务拆分（check-env / dev.sh backend / start.sh 实测）；后端 pytest 210 passed / 前端 vitest 59 passed / 渲染门禁沿用上轮记录
 
 ---
 
@@ -158,6 +158,7 @@
 - [x] 文件浏览交互检查（CDP 真点击：跳转 / 面包屑 / 403 / 新建 / 重命名 / 删除）
 - [x] 本地环境预检脚本（`scripts/check-env.sh`，Python / 依赖 / node / adb）
 - [x] `start.sh` / `dev.sh` 启动前自动做环境预检，并固定使用项目本地 `.venv`（隔离 `PYTHONPATH` / `PYTHONHOME`，不污染系统 Python 环境）
+- [x] 后台启动日志与 PID 按服务分目录存放：`backend/logs/`、`frontend/logs/`
 - [x] `install-agent.sh` / `deploy_agent.py` 部署前检查远端 `python3`(≥3.10) 与 `adb`
 - [x] 六步门禁一键跑完（`scripts/verify.sh`）
 - [x] CI 流水线（`.github/workflows/ci.yml`：后端 pytest + e2e、前端 vitest + tsc/build、**渲染门禁**（真实浏览器逐页断言））

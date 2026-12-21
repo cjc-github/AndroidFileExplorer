@@ -10,7 +10,7 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 | --- | --- | --- |
 | 首次安装 | 双击 `scripts\setup.bat` | 创建 `.venv`、装后端依赖、装前端依赖、跑环境自检 |
 | 环境自检 | 双击 `scripts\check-env.bat` | 检查 Python / 后端依赖 / Node / adb，输出 `[ok]`/`[warn]`/`[fail]` |
-| 后台启动 | 双击 `scripts\start.bat` | 后端 `:8010` + 前端 `:10012`，日志在 `logs\`，窗口可关 |
+| 后台启动 | 双击 `scripts\start.bat` | 后端 `:8010` + 前端 `:10012`，日志在 `backend\logs\`、`frontend\logs\`，窗口可关 |
 | 查看状态 | `scripts\start.bat status` | 显示 PID、端口监听、访问地址 |
 | 停止服务 | 双击 `scripts\stop.bat` | 按 PID + 子进程树结束，并兜底清理残留 |
 | 重启 | `scripts\start.bat restart` | 先停后起 |
@@ -105,12 +105,14 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 ## 日志与 PID
 
 ```
-logs\
+backend\logs\
 ├── backend.log          # 后端 stdout
 ├── backend.err.log      # 后端 stderr（启动失败时先看这里）
-├── backend.pid
-├── frontend.log
-├── frontend.err.log
+└── backend.pid
+
+frontend\logs\
+├── frontend.log         # 前端 stdout
+├── frontend.err.log     # 前端 stderr
 └── frontend.pid
 ```
 
