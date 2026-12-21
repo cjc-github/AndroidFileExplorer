@@ -10,7 +10,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-VENV_DIR="${ROOT_DIR}/.venv"
+VENV_DIR="${ROOT_DIR}/backend/.venv"
 VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_ONLY=0
 FAILED=0
@@ -57,10 +57,10 @@ PY
   then
     ok "Python ${PY_VERSION}"
   else
-    fail "Python ${PY_VERSION}，需要 3.10+：python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt"
+    fail "Python ${PY_VERSION}，需要 3.10+：python3 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/requirements.txt"
   fi
 else
-  fail "缺少虚拟环境：python3 -m venv .venv && .venv/bin/pip install -r backend/requirements.txt"
+  fail "缺少虚拟环境：python3 -m venv backend/.venv && backend/.venv/bin/pip install -r backend/requirements.txt"
 fi
 
 if [[ -x "${VENV_PY}" ]]; then
@@ -70,13 +70,13 @@ PY
   then
     ok "后端 Python 依赖完整"
   else
-    fail "后端依赖缺失：.venv/bin/pip install -r backend/requirements.txt"
+    fail "后端依赖缺失：backend/.venv/bin/pip install -r backend/requirements.txt"
   fi
 
   if run_venv_python -c "import asyncssh" >/dev/null 2>&1; then
     ok "SSH 直连依赖 asyncssh 可用"
   else
-    warn "未安装 asyncssh：SSH 直连不可用；执行 .venv/bin/pip install asyncssh"
+    warn "未安装 asyncssh：SSH 直连不可用；执行 backend/.venv/bin/pip install asyncssh"
   fi
 fi
 

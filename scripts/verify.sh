@@ -20,7 +20,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-VENV_DIR="${ROOT_DIR}/.venv"
+VENV_DIR="${ROOT_DIR}/backend/.venv"
 VENV_PY="${VENV_DIR}/bin/python"
 FAILED=0
 

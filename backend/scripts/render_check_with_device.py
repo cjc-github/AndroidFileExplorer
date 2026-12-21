@@ -5,7 +5,7 @@ in a real browser with a device present, not just built.
 
 Usage::
 
-    cd backend && ../.venv/bin/python scripts/render_check_with_device.py
+    cd backend && .venv/bin/python scripts/render_check_with_device.py
 """
 
 from __future__ import annotations
@@ -91,7 +91,7 @@ def wait_for_port(port: int, timeout: float = 30.0) -> bool:
 
 
 def main() -> int:
-    python = PROJECT_ROOT / ".venv" / "bin" / "python"
+    python = BACKEND_ROOT / ".venv" / "bin" / "python"
     render_check = PROJECT_ROOT / "scripts" / "render-check.sh"
 
     # Stop the real backend so the fake one can take the port.

@@ -57,7 +57,7 @@ def check_python() -> dict:
         "Python 运行时",
         ok,
         f"Python {version}" if ok else f"Python {version}，需要 3.10 或更高版本",
-        None if ok else "安装 Python 3.10+ 后重建 .venv",
+        None if ok else "安装 Python 3.10+ 后重建 backend/.venv",
     )
 
 
@@ -74,7 +74,7 @@ def check_backend_deps() -> dict:
         "后端 Python 依赖",
         ok,
         "依赖完整" if ok else f"缺少模块: {', '.join(missing)}",
-        None if ok else "在项目根目录执行 .venv/bin/pip install -r backend/requirements.txt",
+        None if ok else "在项目根目录执行 backend/.venv/bin/pip install -r backend/requirements.txt",
     )
 
 
@@ -87,7 +87,7 @@ def check_asyncssh() -> dict:
             "SSH 直连依赖 (asyncssh)",
             False,
             "未安装 asyncssh；SSH 直连方式不可用",
-            "执行 .venv/bin/pip install asyncssh（仅 SSH 直连需要）",
+            "执行 backend/.venv/bin/pip install asyncssh（仅 SSH 直连需要）",
             required=False,
         )
     version = getattr(module, "__version__", "")

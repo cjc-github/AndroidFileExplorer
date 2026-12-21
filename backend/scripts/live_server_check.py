@@ -5,7 +5,7 @@ application, and the checks below use plain HTTP requests (no TestClient).
 
 Run it with::
 
-    cd backend && ../.venv/bin/python scripts/live_server_check.py
+    cd backend && .venv/bin/python scripts/live_server_check.py
 """
 
 from __future__ import annotations
@@ -131,7 +131,7 @@ def show(label: str, status: int, payload: object) -> None:
 
 
 def main() -> int:
-    python = BACKEND_ROOT.parent / ".venv" / "bin" / "python"
+    python = BACKEND_ROOT / ".venv" / "bin" / "python"
     process = subprocess.Popen(
         [str(python), str(SERVER_SCRIPT)],
         stdout=subprocess.PIPE,

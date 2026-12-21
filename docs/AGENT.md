@@ -114,13 +114,13 @@ python3 agent.py --host 0.0.0.0 --port 18077 --token <你的密钥>
 
 ```bash
 # 停止远程 agent（通过 SHUTDOWN 命令，不需要 ssh）
-.venv/bin/python backend/scripts/stop_agent.py --host 192.168.114.130 --port 12345
+backend/.venv/bin/python backend/scripts/stop_agent.py --host 192.168.114.130 --port 12345
 
 # 通过平台 API 现场探测一台机器
 curl -X POST http://127.0.0.1:8010/api/v1/engines/<id>/probe
 
 # 重新部署/升级 agent（复用已有通道）
-.venv/bin/python backend/scripts/deploy_agent.py --host <IP> --port <旧端口> \
+backend/.venv/bin/python backend/scripts/deploy_agent.py --host <IP> --port <旧端口> \
   --remote-port 18077 --start --token <你的密钥>
 ```
 

@@ -27,8 +27,8 @@ echo.
 rem ---------- Python 虚拟环境 ----------
 set "PY="
 if defined VENV_PY if exist "%VENV_PY%" set "PY=%VENV_PY%"
-if not defined PY if exist "%ROOT%\.venv\Scripts\python.exe" set "PY=%ROOT%\.venv\Scripts\python.exe"
-if not defined PY if exist "%ROOT%\.venv\bin\python.exe" set "PY=%ROOT%\.venv\bin\python.exe"
+if not defined PY if exist "%ROOT%\backend\.venv\Scripts\python.exe" set "PY=%ROOT%\backend\.venv\Scripts\python.exe"
+if not defined PY if exist "%ROOT%\backend\.venv\bin\python.exe" set "PY=%ROOT%\backend\.venv\bin\python.exe"
 if not defined PY goto :PY_MISSING
 
 rem 版本号先落到临时文件再读取：for /f 里直接跑 "带空格路径\python.exe" 会被 cmd 吞掉首尾引号
@@ -44,10 +44,10 @@ call :ok "%PYVER%  (%PY%)"
 goto :PY_DEPS
 
 :PY_TOO_OLD
-call :fail "%PYVER% 版本过低，需要 3.10+；重建：py -3 -m venv .venv"
+call :fail "%PYVER% 版本过低，需要 3.10+；重建：py -3 -m venv backend\.venv"
 goto :PY_DEPS
 :PY_MISSING
-call :fail "缺少虚拟环境：执行 scripts\setup.bat，或 py -3 -m venv .venv 后安装依赖"
+call :fail "缺少虚拟环境：执行 scripts\setup.bat，或 py -3 -m venv backend\.venv 后安装依赖"
 goto :ADB
 
 :PY_DEPS
@@ -56,7 +56,7 @@ if errorlevel 1 goto :PY_DEPS_MISSING
 call :ok "后端 Python 依赖完整"
 goto :PY_ASYNCSSH
 :PY_DEPS_MISSING
-call :fail "后端依赖缺失：.venv\Scripts\python.exe -m pip install -r backend\requirements.txt"
+call :fail "后端依赖缺失：backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt"
 
 :PY_ASYNCSSH
 "%PY%" -c "import asyncssh" >nul 2>&1
@@ -64,7 +64,7 @@ if errorlevel 1 goto :PY_NO_SSH
 call :ok "SSH 直连依赖 asyncssh 可用"
 goto :ADB
 :PY_NO_SSH
-call :warn "未安装 asyncssh：SSH 直连不可用；.venv\Scripts\python.exe -m pip install asyncssh"
+call :warn "未安装 asyncssh：SSH 直连不可用；backend\.venv\Scripts\python.exe -m pip install asyncssh"
 
 rem ---------- adb（可选，5 秒超时避免挂起）----------
 :ADB

@@ -10,7 +10,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 BACKEND_LOG_DIR="${ROOT_DIR}/backend/logs"
 FRONTEND_LOG_DIR="${ROOT_DIR}/frontend/logs"
-VENV_DIR="${ROOT_DIR}/.venv"
+VENV_DIR="${ROOT_DIR}/backend/.venv"
 VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_PORT="${SERVER_PORT:-8010}"
 FRONTEND_PORT="${FRONTEND_PORT:-10012}"

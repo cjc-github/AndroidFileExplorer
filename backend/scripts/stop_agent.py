@@ -5,7 +5,7 @@ uses the MDD channel of the (still running) agent to kill the process.
 
 Usage::
 
-    cd backend && ../.venv/bin/python scripts/stop_agent.py \\
+    cd backend && .venv/bin/python scripts/stop_agent.py \\
         --host 192.168.114.130 --port 12345 --pattern afe-agent/agent.py
 """
 

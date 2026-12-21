@@ -2,7 +2,7 @@
 
 Run it with::
 
-    cd backend && ../.venv/bin/python scripts/e2e_demo.py
+    cd backend && .venv/bin/python scripts/e2e_demo.py
 
 It boots the real FastAPI app (real routers, real DB, real response envelope)
 and only replaces the ADB transport with an in-memory fake device, because this

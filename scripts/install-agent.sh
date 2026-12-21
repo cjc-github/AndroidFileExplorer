@@ -22,7 +22,7 @@ if [[ -z "${HOST}" ]]; then
   exit 2
 fi
 
-PYTHON="${ROOT_DIR}/.venv/bin/python"
+PYTHON="${ROOT_DIR}/backend/.venv/bin/python"
 if ! bash "${ROOT_DIR}/scripts/check-env.sh" --backend-only; then
   exit 1
 fi

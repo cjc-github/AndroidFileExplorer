@@ -92,11 +92,11 @@ jobs:
           google-chrome --version
 
       - name: Create the virtualenv
-        # scripts/start.sh expects ./.venv with the backend dependencies.
+        # scripts/start.sh expects backend/.venv with the backend dependencies.
         run: |
-          python -m venv .venv
-          .venv/bin/pip install --upgrade pip
-          .venv/bin/pip install -r backend/requirements.txt
+          python -m venv backend/.venv
+          backend/.venv/bin/pip install --upgrade pip
+          backend/.venv/bin/pip install -r backend/requirements.txt
 
       - name: Install frontend dependencies
         working-directory: frontend
@@ -108,7 +108,7 @@ jobs:
         # processes directly and wait for their ports instead.
         run: |
           mkdir -p backend/logs frontend/logs
-          ( cd backend && nohup ../.venv/bin/python -m app.main > logs/backend.log 2>&1 & )
+          ( cd backend && nohup .venv/bin/python -m app.main > logs/backend.log 2>&1 & )
           ( cd frontend && nohup npm run dev -- --port 10012 --host 0.0.0.0 \
               > logs/frontend.log 2>&1 & )
           for port in 8010 10012; do

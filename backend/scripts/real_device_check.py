@@ -6,7 +6,7 @@ Unlike ``e2e_demo.py`` (in-memory fake device) and ``live_server_check.py``
 
 Usage::
 
-    cd backend && ../.venv/bin/python scripts/real_device_check.py \\
+    cd backend && .venv/bin/python scripts/real_device_check.py \\
         --host 192.168.114.130 --port 12345
 """
 

@@ -73,7 +73,7 @@
 
 - dataclass `Settings` 收拢全部可调参数；每个字段支持环境变量覆盖
   （`SERVER_HOST/SERVER_PORT/ADB_PATH/ENGINE_*_TIMEOUT/MAX_UPLOAD_BYTES...`）。
-- `database_url` 默认 `sqlite+aiosqlite:///{DATA_DIR}/afe.db`，可用 `DATABASE_URL` 整体覆盖。
+- `DATA_DIR` 默认 `backend/data`（相对路径按 `backend/` 目录解析）；`database_url` 默认 `sqlite+aiosqlite:///{DATA_DIR}/afe.db`，可用 `DATABASE_URL` 整体覆盖。
 - `ensure_dirs()` 在 lifespan 里创建 `data/uploads`、`data/downloads`。
 - 三个较新的开关（`.env.example` 与 README 配置表同步）：
 

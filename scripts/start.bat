@@ -27,7 +27,7 @@ if not exist "%BACKEND_LOGDIR%" mkdir "%BACKEND_LOGDIR%" >nul 2>&1
 if not exist "%FRONTEND_LOGDIR%" mkdir "%FRONTEND_LOGDIR%" >nul 2>&1
 
 set "PY=%VENV_PY%"
-if not defined PY set "PY=%ROOT%\.venv\Scripts\python.exe"
+if not defined PY set "PY=%ROOT%\backend\.venv\Scripts\python.exe"
 set "BPORT=%SERVER_PORT%"
 if not defined BPORT set "BPORT=8010"
 set "FPORT=%FRONTEND_PORT%"
@@ -85,7 +85,7 @@ rem ---- 后端 ----
 echo [afe] 启动后端 :%BPORT% (bind %HOST%)
 if not exist "%PY%" (
   echo [error] 未找到 Python：%PY%
-  echo        先执行 scripts\setup.bat 创建 .venv
+  echo        先执行 scripts\setup.bat 创建 backend\.venv
   set "CODE=1"
   goto :FINISH
 )

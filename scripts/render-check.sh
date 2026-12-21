@@ -17,7 +17,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-PYTHON="${ROOT_DIR}/.venv/bin/python"
+PYTHON="${ROOT_DIR}/backend/.venv/bin/python"
 [[ -x "${PYTHON}" ]] || PYTHON="python3"
 
 BASE_URL="${BASE_URL:-http://127.0.0.1:10012}"

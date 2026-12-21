@@ -13,7 +13,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
-PYTHON="${ROOT_DIR}/.venv/bin/python"
+PYTHON="${ROOT_DIR}/backend/.venv/bin/python"
 [[ -x "${PYTHON}" ]] || PYTHON="python3"
 BASE_URL="${1:-http://127.0.0.1:10012}"
 UID_ARG="${2:-}"
@@ -51,8 +51,8 @@ echo "device uid = ${UID_ARG}"
 # device must not be rooted: a rooted device can read /data and the check
 # would (correctly) find no error. Restore the standard state first.
 ROOT_DIR_ABS="${ROOT_DIR}"
-if [[ -x "${ROOT_DIR_ABS}/.venv/bin/python" ]]; then
-  "${ROOT_DIR_ABS}/.venv/bin/python" - <<'PYUNROOT' || true
+if [[ -x "${ROOT_DIR_ABS}/backend/.venv/bin/python" ]]; then
+  "${ROOT_DIR_ABS}/backend/.venv/bin/python" - <<'PYUNROOT' || true
 import json
 import sys
 import urllib.request

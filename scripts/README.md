@@ -12,9 +12,10 @@
 | `dev.sh` / `dev.bat` | 前台启动（可只起 backend / frontend） |
 | `setup.bat` | Windows 首次安装依赖 |
 
-Unix 启动/验证脚本固定使用项目根目录的 `.venv/bin/python`，并在子进程中隔离
+Unix 启动/验证脚本固定使用 `backend/.venv/bin/python`，并在子进程中隔离
 `PYTHONPATH` / `PYTHONHOME` 等变量，不修改调用方 shell 的系统环境。
-后台启动的日志与 PID 文件按服务分别写入 `backend/logs/` 与 `frontend/logs/`。
+后端运行数据默认位于 `backend/data/`；后台启动的日志与 PID 文件按服务分别写入
+`backend/logs/` 与 `frontend/logs/`。
 
 ## 远程机器与 agent
 

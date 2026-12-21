@@ -1,6 +1,6 @@
 @echo off
 rem AndroidFileExplorer first-time setup (Windows, pure batch - no PowerShell).
-rem Creates .venv, installs backend + frontend dependencies, then runs the env check.
+rem Creates backend\.venv, installs backend + frontend dependencies, then runs the env check.
 rem
 rem Built-in guards:
 rem   - aborts if 8010 / 10012 is already listening (vite holds esbuild.exe and
@@ -15,7 +15,7 @@ setlocal EnableExtensions
 
 set "ROOT=%~dp0.."
 for %%I in ("%ROOT%") do set "ROOT=%%~fI"
-set "VENVPY=%ROOT%\.venv\Scripts\python.exe"
+set "VENVPY=%ROOT%\backend\.venv\Scripts\python.exe"
 set "BPORT=%SERVER_PORT%"
 if not defined BPORT set "BPORT=8010"
 set "FPORT=%FRONTEND_PORT%"
@@ -36,7 +36,7 @@ if exist "%VENVPY%" (
   echo [afe] 虚拟环境已存在，跳过创建
   goto :PIP
 )
-echo [afe] 创建虚拟环境 .venv …
+echo [afe] 创建虚拟环境 backend\.venv …
 set "PYEXE="
 for %%C in (py.exe python.exe python3.exe) do (
   if not defined PYEXE (
@@ -47,9 +47,9 @@ if not defined PYEXE goto :NO_PYTHON
 rem py.exe 需要 -3 选择 Python 3；其他解释器直接调用
 for %%F in ("%PYEXE%") do set "PYNAME=%%~nxF"
 if /I "%PYNAME%"=="py.exe" (
-  "%PYEXE%" -3 -m venv "%ROOT%\.venv"
+  "%PYEXE%" -3 -m venv "%ROOT%\backend\.venv"
 ) else (
-  "%PYEXE%" -m venv "%ROOT%\.venv"
+  "%PYEXE%" -m venv "%ROOT%\backend\.venv"
 )
 if errorlevel 1 goto :VENV_FAILED
 if not exist "%VENVPY%" goto :VENV_FAILED

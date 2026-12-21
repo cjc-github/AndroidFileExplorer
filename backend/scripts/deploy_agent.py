@@ -7,7 +7,7 @@ the remote machine, the platform no longer needs any other component there.
 
 Usage::
 
-    cd backend && ../.venv/bin/python scripts/deploy_agent.py \\
+    cd backend && .venv/bin/python scripts/deploy_agent.py \\
         --host 192.168.114.130 --port 12345 \\
         --agent ../agent/agent.py --remote-dir ~/afe-agent --remote-port 18077
 """

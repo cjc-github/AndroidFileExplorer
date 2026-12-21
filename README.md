@@ -337,6 +337,8 @@ AndroidFileExplorer/
 │   └── ui-preview/         四套界面方案静态对照稿（开发服务器 /ui-preview/*，不参与构建）
 ├── agent/                   设备侧代理（仅标准库 + adb，可单独部署）
 ├── backend/                FastAPI + SQLModel
+│   ├── .venv/              Python 本地虚拟环境（不入库）
+│   ├── data/               运行数据：SQLite、上传/下载暂存（不入库）
 │   ├── app/
 │   │   ├── transports/     base 抽象 + local_adb + mdd_client + remote_engine
 │   │   ├── services/       registry / file_service / metrics / transfer / transport_resolver / preflight
@@ -378,7 +380,7 @@ AndroidFileExplorer/
 
 | 组件 | 用途 | 缺失时的表现 |
 |---|---|---|
-| Python 3.10+ / `.venv` | 后端运行时 | 后端无法启动 |
+| Python 3.10+ / `backend/.venv` | 后端运行时 | 后端无法启动 |
 | Node.js 20+ / npm | 前端开发服务器 | 前端无法启动 |
 | `adb`（Android platform-tools） | 本机设备发现 | 仅影响本机设备；远程机器仍可用 |
 | `asyncssh`（Python 包） | SSH 直连接入 | SSH 直连不可用；agent 接入不受影响 |
@@ -396,15 +398,16 @@ AndroidFileExplorer/
 ## 快速开始
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r backend/requirements.txt
+python3 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements.txt
 cd frontend && npm install && cd ..
 ./scripts/check-env.sh
 ./scripts/start.sh
 ```
 
-启动脚本固定使用项目根目录的 `.venv/bin/python`，并在启动的子进程中隔离
+启动脚本固定使用 `backend/.venv/bin/python`，并在启动的子进程中隔离
 `PYTHONPATH` / `PYTHONHOME` 等变量，不会修改或污染系统 Python 环境。
+后端运行数据默认落在 `backend/data/`。
 
 ## 验证
 
@@ -437,7 +440,7 @@ CI：`.github/workflows/ci.yml` 在 push / PR 上自动跑三个 job——「后
 真实设备验收（需要一台开着 agent_server 的机器和在线设备）：
 
 ```bash
-cd backend && ../.venv/bin/python scripts/real_device_check.py --host 192.168.114.130 --port 12345
+cd backend && .venv/bin/python scripts/real_device_check.py --host 192.168.114.130 --port 12345
 ```
 
 ### 第 5 步为什么不能省
@@ -483,7 +486,8 @@ cd backend && ../.venv/bin/python scripts/real_device_check.py --host 192.168.11
 | `ENGINE_CONNECT_TIMEOUT` | 5 | 远程引擎连接超时（秒） |
 | `ENGINE_COMMAND_TIMEOUT` | 30 | 远程引擎命令超时（秒） |
 | `DEVICE_OFFLINE_THRESHOLD` | 2 | 连续多少次指标采集失败后把设备标记为离线/异常 |
-| `UPLOAD_DIR` / `DOWNLOAD_DIR` | ./data/... | 文件落地目录 |
+| `DATA_DIR` | backend/data | 运行数据目录（SQLite、上传/下载暂存） |
+| `UPLOAD_DIR` / `DOWNLOAD_DIR` | backend/data/... | 文件落地目录（相对路径按 backend 目录解析） |
 | `MAX_UPLOAD_BYTES` | 2GiB | 单次上传上限 |
 | `STAGING_MAX_AGE_HOURS` | 24 | 落地/暂存文件保留时长（0 = 不清理） |
 | `API_AUTH_TOKEN` | （空） | 非空时开启 API 鉴权：除 `/api/v1/health` 外都要求 `Authorization: Bearer <token>`；前端可用 `?token=` 登录，下载锚点把 token 放 query |

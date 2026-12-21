@@ -8,7 +8,7 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 
 | 操作 | 命令 / 双击 | 说明 |
 | --- | --- | --- |
-| 首次安装 | 双击 `scripts\setup.bat` | 创建 `.venv`、装后端依赖、装前端依赖、跑环境自检 |
+| 首次安装 | 双击 `scripts\setup.bat` | 创建 `backend\.venv`、装后端依赖、装前端依赖、跑环境自检 |
 | 环境自检 | 双击 `scripts\check-env.bat` | 检查 Python / 后端依赖 / Node / adb，输出 `[ok]`/`[warn]`/`[fail]` |
 | 后台启动 | 双击 `scripts\start.bat` | 后端 `:8010` + 前端 `:10012`，日志在 `backend\logs\`、`frontend\logs\`，窗口可关 |
 | 查看状态 | `scripts\start.bat status` | 显示 PID、端口监听、访问地址 |
@@ -53,7 +53,7 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 
 | Unix | Windows | 关键差异 |
 | --- | --- | --- |
-| `.venv/bin/python` | `.venv\Scripts\python.exe` | venv 目录名不同 |
+| `backend/.venv/bin/python` | `backend\.venv\Scripts\python.exe` | venv 目录名不同 |
 | `nohup ... &` + `$!` | `start /min cmd /c` + `.pid` 文件 | Windows 无 `nohup` / `$!` |
 | `pkill -f` | `taskkill /PID /T /F` + 端口占用进程名核对 | 按 PID 精确结束；兜底只清理**仍监听本项目端口**且进程名为 `node.exe` / `python.exe` / `pythonw.exe` 的进程，避免误杀 IDE 与宿主应用 |
 | `/dev/tcp` 探端口 | `netstat -ano` + `findstr` | 轮询 500ms，最多 35 秒，不挂起 |
@@ -87,7 +87,7 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 | `SERVER_PORT` | `8010` | 后端端口 |
 | `FRONTEND_PORT` | `10012` | 前端端口 |
 | `BIND_HOST` | `0.0.0.0` | 绑定地址 |
-| `VENV_PY` | `<root>\.venv\Scripts\python.exe` | 自定义 Python 路径 |
+| `VENV_PY` | `<root>\backend\.venv\Scripts\python.exe` | 自定义 Python 路径 |
 | `ADB_PATH` | `adb` | 本机 adb 可执行文件 |
 
 > ⚠️ **端口一致性**：`frontend\vite.config.ts` 里的 `/api` 代理固定指向 `http://127.0.0.1:8010`。
@@ -97,7 +97,7 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 
 | 组件 | 要求 | 缺失表现 |
 | --- | --- | --- |
-| Python | 3.10+ | `setup.bat` 会创建 `.venv` 并安装依赖 |
+| Python | 3.10+ | `setup.bat` 会创建 `backend\.venv` 并安装依赖 |
 | Node.js | 20+ | 前端无法启动；`check-env.bat` 报 `[fail]` |
 | adb | 可选 | 仅影响本机设备发现，远程机器仍可用；报 `[warn]` |
 | asyncssh | 可选 | SSH 直连不可用，agent 接入不受影响；报 `[warn]` |
