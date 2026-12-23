@@ -105,6 +105,12 @@ def test_health(client):
     assert response.json()["data"]["status"] == "ok"
 
 
+def test_root_liveness(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert response.json()["data"]["status"] == "ok"
+
+
 def test_device_list_refresh_discovers_devices(client):
     response = client.get("/api/v1/devices", params={"refresh": "true"})
     assert response.status_code == 200

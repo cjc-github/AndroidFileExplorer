@@ -142,6 +142,12 @@ async def health() -> BaseResponse[dict]:
     return BaseResponse.success({"status": "ok", "service": "android-file-explorer"})
 
 
+@app.get("/", response_model=BaseResponse[dict], summary="根路径探活")
+async def root() -> BaseResponse[dict]:
+    """Root liveness probe (same payload as /api/v1/health)."""
+    return await health()
+
+
 def main() -> None:
     """Run the API server."""
     uvicorn.run(

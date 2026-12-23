@@ -17,7 +17,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-PUBLIC_PATHS = {"/api/v1/health"}
+PUBLIC_PATHS = {"/", "/api/v1/health"}
 
 
 def _unauthorized() -> JSONResponse:

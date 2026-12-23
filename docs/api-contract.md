@@ -57,6 +57,8 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 { "code": 200, "message": "操作成功", "data": { "status": "ok", "service": "android-file-explorer" } }
 ```
 
+`GET /` 返回相同响应，便于浏览器直接确认后端已启动。
+
 ### `GET /api/v1/system/check`
 
 环境自检。返回后端运行所需/可选依赖的状态，供设置页展示：

@@ -23,6 +23,7 @@ def _secure_app(token: str) -> TestClient:
 
     inner = Starlette(
         routes=[
+            Route("/", endpoint),
             Route("/api/v1/engines", endpoint),
             Route("/api/v1/health", endpoint),
         ]
@@ -60,6 +61,7 @@ def test_correct_bearer_token_passes():
 def test_health_probe_stays_public():
     with _secure_app("secret") as client:
         assert client.get("/api/v1/health").status_code == 200
+        assert client.get("/").status_code == 200
 
 
 def test_query_token_is_accepted_for_anchor_downloads():
