@@ -54,7 +54,7 @@ start_frontend() {
     npm install
   fi
   echo "[frontend] http://${BIND_HOST}:${FRONTEND_PORT}"
-  exec npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}"
+  AFE_BACKEND_PORT="${BACKEND_PORT}" exec npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}"
 }
 
 if [[ "${1:-all}" == "backend" ]]; then

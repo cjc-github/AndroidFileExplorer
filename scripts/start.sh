@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Start both services in the background and wait until they answer.
 #
-#   ./scripts/start.sh          # backend :8010 + frontend :10012 (0.0.0.0)
-#   ./scripts/start.sh stop     # stop both
+#   ./scripts/start.sh                                   # backend :8010 + frontend :10012
+#   ./scripts/start.sh --backend 18010 --frontend 11012  # use other ports
+#   ./scripts/start.sh stop                              # stop both
 #
 # Logs go to <project>/backend/logs/ and <project>/frontend/logs/.
 set -euo pipefail
@@ -15,6 +16,85 @@ VENV_PY="${VENV_DIR}/bin/python"
 BACKEND_PORT="${SERVER_PORT:-8010}"
 FRONTEND_PORT="${FRONTEND_PORT:-10012}"
 BIND_HOST="${BIND_HOST:-0.0.0.0}"
+ACTION="start"
+
+usage() {
+  cat <<EOF
+用法: $0 [start|stop] [--backend <port>] [--frontend <port>]
+
+  start              后台启动前后端（默认）
+  stop               停止前后端
+  --backend <port>   后端端口（默认 8010，也可用环境变量 SERVER_PORT）
+  --frontend <port>  前端端口（默认 10012，也可用环境变量 FRONTEND_PORT）
+  -h, --help         显示帮助
+
+示例:
+  $0
+  $0 --backend 18010 --frontend 11012
+  $0 stop
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    start|stop)
+      ACTION="$1"
+      shift
+      ;;
+    --backend)
+      if [[ $# -lt 2 || "$2" == -* ]]; then
+        echo "[error] --backend 需要端口参数" >&2
+        usage >&2
+        exit 2
+      fi
+      BACKEND_PORT="$2"
+      shift 2
+      ;;
+    --backend=*)
+      BACKEND_PORT="${1#*=}"
+      shift
+      ;;
+    --frontend)
+      if [[ $# -lt 2 || "$2" == -* ]]; then
+        echo "[error] --frontend 需要端口参数" >&2
+        usage >&2
+        exit 2
+      fi
+      FRONTEND_PORT="$2"
+      shift 2
+      ;;
+    --frontend=*)
+      FRONTEND_PORT="${1#*=}"
+      shift
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "[error] 未知参数: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+done
+
+validate_port() {
+  local label="$1" value="$2"
+  if [[ ! "${value}" =~ ^[0-9]{1,5}$ ]] || (( 10#${value} < 1 || 10#${value} > 65535 )); then
+    echo "[error] ${label}端口无效: ${value}（需为 1-65535 的整数）" >&2
+    exit 2
+  fi
+}
+
+validate_port "后端" "${BACKEND_PORT}"
+validate_port "前端" "${FRONTEND_PORT}"
+BACKEND_PORT=$((10#${BACKEND_PORT}))
+FRONTEND_PORT=$((10#${FRONTEND_PORT}))
+if (( BACKEND_PORT == FRONTEND_PORT )); then
+  echo "[error] 前后端端口不能相同: ${BACKEND_PORT}" >&2
+  exit 2
+fi
 
 mkdir -p "${BACKEND_LOG_DIR}" "${FRONTEND_LOG_DIR}"
 
@@ -35,30 +115,93 @@ activate_venv() {
   export PYTHONNOUSERSITE=1
 }
 
+port_in_use() {
+  local port="$1"
+  (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null
+}
+
+next_free_port() {
+  local start_port="$1"
+  shift
+  local candidate=$((start_port + 1))
+  local reserved clash
+  while (( candidate <= 65535 )); do
+    if ! port_in_use "${candidate}"; then
+      clash=0
+      for reserved in "$@"; do
+        if (( candidate == reserved )); then
+          clash=1
+          break
+        fi
+      done
+      if (( clash == 0 )); then
+        echo "${candidate}"
+        return 0
+      fi
+    fi
+    ((candidate++))
+  done
+  return 1
+}
+
+ensure_ports_available() {
+  local conflicts=()
+  if port_in_use "${BACKEND_PORT}"; then
+    conflicts+=("后端 ${BACKEND_PORT}")
+  fi
+  if port_in_use "${FRONTEND_PORT}"; then
+    conflicts+=("前端 ${FRONTEND_PORT}")
+  fi
+  if (( ${#conflicts[@]} == 0 )); then
+    return 0
+  fi
+
+  local hint_backend="${BACKEND_PORT}"
+  local hint_frontend="${FRONTEND_PORT}"
+  if port_in_use "${BACKEND_PORT}"; then
+    hint_backend="$(next_free_port "${BACKEND_PORT}" "${FRONTEND_PORT}" || echo "<port>")"
+  fi
+  if port_in_use "${FRONTEND_PORT}"; then
+    hint_frontend="$(next_free_port "${FRONTEND_PORT}" "${BACKEND_PORT}" "${hint_backend}" || echo "<port>")"
+  fi
+
+  echo "[error] 端口被占用: ${conflicts[*]}" >&2
+  echo "        请关闭占用端口的进程，或改用其他端口启动，例如：" >&2
+  echo "        $0 --frontend ${hint_frontend} --backend ${hint_backend}" >&2
+  return 1
+}
+
 stop_services() {
-  pkill -f "app.main" 2>/dev/null || true
-  pkill -f "vite --port ${FRONTEND_PORT}" 2>/dev/null || true
+  local pidfile pid
+  for pidfile in "${BACKEND_LOG_DIR}/backend.pid" "${FRONTEND_LOG_DIR}/frontend.pid"; do
+    if [[ -f "${pidfile}" ]]; then
+      pid="$(cat "${pidfile}" 2>/dev/null || true)"
+      if [[ "${pid}" =~ ^[0-9]+$ ]] && kill -0 "${pid}" 2>/dev/null; then
+        kill "${pid}" 2>/dev/null || true
+      fi
+      rm -f "${pidfile}"
+    fi
+  done
+  pkill -f "${ROOT_DIR}/backend/.venv/bin/python -m app.main" 2>/dev/null || true
+  pkill -f "${ROOT_DIR}/frontend/node_modules/.bin/vite" 2>/dev/null || true
   sleep 1
   echo "[stop] 服务已停止"
 }
 
-case "${1:-start}" in
-  stop)
-    stop_services
-    exit 0
-    ;;
-  start) ;;
-  *)
-    echo "usage: $0 [start|stop]" >&2
-    exit 2
-    ;;
-esac
+if [[ "${ACTION}" == "stop" ]]; then
+  stop_services
+  exit 0
+fi
 
 if ! bash "${ROOT_DIR}/scripts/check-env.sh"; then
   exit 1
 fi
 
 stop_services
+
+if ! ensure_ports_available; then
+  exit 1
+fi
 
 # --- backend -------------------------------------------------------------
 (
@@ -75,7 +218,7 @@ stop_services
   export NVM_DIR="${HOME}/.nvm"
   # shellcheck disable=SC1091
   [[ -s "${NVM_DIR}/nvm.sh" ]] && source "${NVM_DIR}/nvm.sh" && nvm use 22 >/dev/null 2>&1
-  nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" \
+  AFE_BACKEND_PORT="${BACKEND_PORT}" nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" \
     > "${FRONTEND_LOG_DIR}/frontend.log" 2>&1 &
   echo $! > "${FRONTEND_LOG_DIR}/frontend.pid"
 )
@@ -83,8 +226,7 @@ stop_services
 wait_for_port() {
   local port="$1" tries=60
   while (( tries-- > 0 )); do
-    if (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null; then
-      exec 3>&- 2>/dev/null || true
+    if port_in_use "${port}"; then
       return 0
     fi
     sleep 0.5

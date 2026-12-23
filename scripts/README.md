@@ -7,7 +7,7 @@
 | 脚本 | 用途 |
 | --- | --- |
 | `check-env.sh` / `check-env.bat` | 检查 Python、后端依赖、Node、adb 与数据目录 |
-| `start.sh` / `start.bat` | 后台启动前后端（`start.sh stop` / `stop.bat` 停止） |
+| `start.sh` / `start.bat` | 后台启动前后端（`start.sh --backend <port> --frontend <port>` 可改端口，`start.sh stop` / `stop.bat` 停止） |
 | `stop.bat` | Windows 停止脚本 |
 | `dev.sh` / `dev.bat` | 前台启动（可只起 backend / frontend） |
 | `setup.bat` | Windows 首次安装依赖 |

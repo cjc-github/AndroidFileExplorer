@@ -84,6 +84,7 @@ if not exist "%ROOT%\frontend\node_modules" (
 set "FHELPER=%TEMP%\afe-dev-frontend.bat"
 >"%FHELPER%" echo @echo off
 >>"%FHELPER%" echo chcp 65001 ^>nul
+>>"%FHELPER%" echo set "AFE_BACKEND_PORT=%BPORT%"
 >>"%FHELPER%" echo cd /d "%ROOT%\frontend"
 >>"%FHELPER%" echo call npm run dev -- --port %FPORT% --host %HOST%
 start "AFE-Frontend (dev)" cmd /k "%FHELPER%"

@@ -5,7 +5,7 @@
 > 或门禁（`scripts/verify.sh` 六步全绿）。
 > 未勾选项为已知的待实现功能，按优先级排列。
 
-最后更新：2026-12-21 · 启动脚本本地 venv 隔离与日志/数据目录按服务归档（check-env / dev.sh backend / start.sh 实测）；后端 pytest 210 passed / 前端 vitest 59 passed / 渲染门禁沿用上轮记录
+最后更新：2026-12-23 · 启动脚本端口参数/占用提示与前端代理联动（check-env / start.sh 实测）；后端 pytest 210 passed / 前端 vitest 59 passed / 渲染门禁沿用上轮记录
 
 ---
 
@@ -158,6 +158,7 @@
 - [x] 文件浏览交互检查（CDP 真点击：跳转 / 面包屑 / 403 / 新建 / 重命名 / 删除）
 - [x] 本地环境预检脚本（`scripts/check-env.sh`，Python / 依赖 / node / adb）
 - [x] `start.sh` / `dev.sh` 启动前自动做环境预检，并固定使用 `backend/.venv`（隔离 `PYTHONPATH` / `PYTHONHOME`，不污染系统 Python 环境）
+- [x] `start.sh` 支持 `--backend` / `--frontend` 自定义端口；端口被占用时提示替代端口与启动命令，前端 `/api` 代理自动跟随后端端口
 - [x] 后端运行数据默认存放在 `backend/data/`；后台启动日志与 PID 按服务分目录存放：`backend/logs/`、`frontend/logs/`
 - [x] `install-agent.sh` / `deploy_agent.py` 部署前检查远端 `python3`(≥3.10) 与 `adb`
 - [x] 六步门禁一键跑完（`scripts/verify.sh`）

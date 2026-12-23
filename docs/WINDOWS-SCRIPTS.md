@@ -90,8 +90,8 @@ Windows 侧只有 `.bat`，**不依赖 PowerShell 脚本**：双击即可完成�
 | `VENV_PY` | `<root>\backend\.venv\Scripts\python.exe` | 自定义 Python 路径 |
 | `ADB_PATH` | `adb` | 本机 adb 可执行文件 |
 
-> ⚠️ **端口一致性**：`frontend\vite.config.ts` 里的 `/api` 代理固定指向 `http://127.0.0.1:8010`。
-> 若修改了 `SERVER_PORT`，必须同步修改该代理目标，否则前端请求会打到空端口。
+> ⚠️ **端口一致性**：`frontend\vite.config.ts` 的 `/api` 代理读取 `AFE_BACKEND_PORT` /
+> `SERVER_PORT`（默认 8010）；`start.bat` / `dev.bat` 会把后端端口透传给前端，无需手改代理目标。
 
 ## 环境前置
 

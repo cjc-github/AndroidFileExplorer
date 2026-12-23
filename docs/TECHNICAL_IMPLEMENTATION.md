@@ -422,7 +422,8 @@ app.add_middleware(CORSMiddleware, ...)       # 最后加 = 最外层
   antd `ConfigProvider(zh_CN, 主色 #1668dc)` + `AppLayout`（左侧竖排菜单）。
 - 路由（代码式，无文件路由）：`/machines`、`/devices`、`/files`（设备选择）、
   `/devices/$uid/files`（文件浏览）、`/settings`，`/` 重定向 `/devices`。
-- `vite.config.ts`：dev 端口 10012 绑 0.0.0.0，`/api` 代理到 `127.0.0.1:8010`；
+- `vite.config.ts`：dev 端口 10012 绑 0.0.0.0，`/api` 代理到 `127.0.0.1:<backend_port>`
+  （端口读取 `AFE_BACKEND_PORT` / `SERVER_PORT`，默认 8010；启动脚本会透传实际后端端口）；
   路径别名 `@ → src`。
 - `package.json`：`react`/`react-dom` **精确版本 19.2.7 + overrides**——
   caret 曾把两者分别解析成 19.2.8/19.2.7，构建全绿但浏览器抛

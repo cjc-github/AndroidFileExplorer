@@ -24,6 +24,8 @@ function routableAddresses(): Set<string> {
 }
 
 const ANSI_RE = /\x1b\[[0-9;]*m/g;
+const BACKEND_PORT =
+  process.env.AFE_BACKEND_PORT || process.env.SERVER_PORT || "8010";
 
 /** 拦截 Network 行的打印：host 不在真实网卡上则直接丢弃该行。 */
 function filterUnroutableNetworkUrls(logger: Logger): Logger {
@@ -117,7 +119,7 @@ export default defineConfig({
     host: "0.0.0.0",
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8010",
+        target: `http://127.0.0.1:${BACKEND_PORT}`,
         changeOrigin: true,
       },
     },

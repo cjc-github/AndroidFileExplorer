@@ -11,8 +11,7 @@ rem   start.bat restart    stop then start
 rem   start.bat -tail      keep re-printing both logs (Ctrl+C exits the view only)
 rem
 rem Overridable via environment: SERVER_PORT / FRONTEND_PORT / BIND_HOST / VENV_PY
-rem Note: the vite /api proxy in frontend\vite.config.ts is pinned to 127.0.0.1:8010,
-rem so change that proxy too if you move SERVER_PORT.
+rem Note: the vite /api proxy follows AFE_BACKEND_PORT / SERVER_PORT (default 8010).
 chcp 65001 >nul
 setlocal EnableExtensions
 
@@ -108,6 +107,7 @@ if not exist "%ROOT%\frontend\node_modules" (
   popd
 )
 >"%TEMP%\afe-run-frontend.bat" echo @echo off
+>>"%TEMP%\afe-run-frontend.bat" echo set "AFE_BACKEND_PORT=%BPORT%"
 >>"%TEMP%\afe-run-frontend.bat" echo cd /d "%ROOT%\frontend"
 >>"%TEMP%\afe-run-frontend.bat" echo call npm run dev -- --port %FPORT% --host %HOST% 1^>^> "%FRONTEND_LOGDIR%\frontend.log" 2^>^> "%FRONTEND_LOGDIR%\frontend.err.log"
 start "AFE-Frontend" /min cmd /c "%TEMP%\afe-run-frontend.bat"
