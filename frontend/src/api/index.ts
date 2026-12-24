@@ -245,6 +245,10 @@ export const getEnvironmentCheck = () =>
 /** List the machines that host ADB servers. */
 export const getEngineList = () => unwrap<Engine[]>(request.get("/engines"));
 
+/** Probe every registered machine and return the refreshed rows. */
+export const refreshEngines = () =>
+  unwrap<Engine[]>(request.post("/engines/refresh"));
+
 /** Restore the local machine after the operator deleted it. */
 export const restoreLocalEngine = () =>
   unwrap<Engine>(request.post("/engines/local/restore"));

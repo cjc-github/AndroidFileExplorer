@@ -9,6 +9,7 @@ import {
   getDevicePage,
   getDeviceStats,
   getEngineList,
+  refreshEngines,
   restoreLocalEngine,
 } from "@/api";
 import type { Engine } from "@/api/types";
@@ -27,6 +28,7 @@ vi.mock("@/api", () => ({
   getDevicePage: vi.fn(),
   getDeviceStats: vi.fn(),
   getEngineList: vi.fn(),
+  refreshEngines: vi.fn(),
   restoreLocalEngine: vi.fn(),
   testEngine: vi.fn(),
   tryRootDevice: vi.fn(),
@@ -274,6 +276,78 @@ describe("MachinesPage", () => {
     expect(
       container!.querySelector('button[aria-label="更多操作"]'),
     ).not.toBeNull();
+  });
+
+  it("re-probes all machines from the workbench refresh button", async () => {
+    themeState.shell = "workbench";
+    vi.mocked(getEngineList).mockResolvedValue([engines[0]]);
+    vi.mocked(getDeviceStats).mockResolvedValue({
+      total: 0,
+      online: 0,
+      offline: 0,
+      unauthorized: 0,
+      permission_denied: 0,
+      error: 0,
+      rooted: 0,
+    });
+    vi.mocked(getDevicePage).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 200,
+    });
+    vi.mocked(refreshEngines).mockResolvedValue([
+      { ...engines[0], device_count: 2 },
+    ]);
+
+    await renderPage();
+    await waitFor(() => {
+      expect(container?.textContent).toContain("重新探测");
+    });
+    const button = Array.from(
+      container!.querySelectorAll<HTMLButtonElement>("button"),
+    ).find((node) => node.textContent?.replace(/\s+/g, "") === "重新探测");
+    await act(async () => {
+      button!.click();
+    });
+    await waitFor(() => expect(refreshEngines).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(document.body.textContent).toContain("全部机器重新探测完成"),
+    );
+  });
+
+  it("shows a local adb warning when the local machine is unreachable", async () => {
+    vi.mocked(getEngineList).mockResolvedValue([
+      makeEngine(1, {
+        kind: "local",
+        name: "本机",
+        host: "127.0.0.1",
+        port: 5037,
+        status: "error",
+        last_error: "Connection refused",
+      }),
+    ]);
+    vi.mocked(getDeviceStats).mockResolvedValue({
+      total: 0,
+      online: 0,
+      offline: 0,
+      unauthorized: 0,
+      permission_denied: 0,
+      error: 0,
+      rooted: 0,
+    });
+    vi.mocked(getDevicePage).mockResolvedValue({
+      items: [],
+      total: 0,
+      page: 1,
+      page_size: 200,
+    });
+
+    await renderPage();
+    await waitFor(() => {
+      expect(container?.textContent).toContain("本机 ADB server 不可达");
+    });
+    expect(container!.textContent).toContain("adb start-server");
   });
 
   it("shows a restore-local button when the local machine was deleted", async () => {

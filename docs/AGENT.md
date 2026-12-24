@@ -117,7 +117,7 @@ python3 agent.py --host 0.0.0.0 --port 18077 --token <你的密钥>
 backend/.venv/bin/python backend/scripts/stop_agent.py --host 192.168.114.130 --port 12345
 
 # 通过平台 API 现场探测一台机器
-curl -X POST http://127.0.0.1:8010/api/v1/engines/<id>/probe
+curl -X POST http://127.0.0.1:8010/api/v1/engines/<id>/test
 
 # 重新部署/升级 agent（复用已有通道）
 backend/.venv/bin/python backend/scripts/deploy_agent.py --host <IP> --port <旧端口> \

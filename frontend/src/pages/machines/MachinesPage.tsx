@@ -48,6 +48,7 @@ import {
   getDevicePage,
   getDeviceStats,
   getEngineList,
+  refreshEngines,
   restoreLocalEngine,
   testEngine,
   tryRootDevice,
@@ -119,8 +120,10 @@ function MachineDevicesPanel({ engine }: { engine: Engine }) {
       });
       queryClient.setQueryData(["devices", "engine", engine.id], page);
       void queryClient.invalidateQueries({ queryKey: ["engines"] });
-    } catch {
-      // 探测失败的结果已经写回机器行的状态列，这里不重复打扰用户。
+    } catch (error) {
+      // Transport failures are written back to the machine row; request-level
+      // failures still need an explicit message instead of failing silently.
+      message.error(extractErrorMessage(error) || "刷新失败");
     } finally {
       setSyncing(false);
     }
@@ -539,6 +542,7 @@ export function MachinesPage() {
 
   const engines = enginesQuery.data ?? [];
   const hasLocalEngine = engines.some((engine) => engine.kind === "local");
+  const localEngine = engines.find((engine) => engine.kind === "local");
   const pageCount = Math.max(1, Math.ceil(engines.length / pageSize));
   const pagedEngines = engines.slice(
     (page - 1) * pageSize,
@@ -617,6 +621,16 @@ export function MachinesPage() {
       message.success(`连接成功，探测到 ${result.device_count} 台设备`);
     },
     onError: (error: Error) => message.error(error.message || "连接测试失败"),
+  });
+
+  const refreshAllMutation = useMutation({
+    mutationFn: refreshEngines,
+    onSuccess: (list) => {
+      queryClient.setQueryData(["engines"], list);
+      void queryClient.invalidateQueries({ queryKey: ["devices"] });
+      message.success("全部机器重新探测完成");
+    },
+    onError: (error: Error) => message.error(error.message || "重新探测失败"),
   });
 
   const deleteMutation = useMutation({
@@ -867,8 +881,8 @@ export function MachinesPage() {
               ) : null}
               <Button
                 icon={<ReloadOutlined />}
-                loading={enginesQuery.isFetching}
-                onClick={() => void enginesQuery.refetch()}
+                loading={refreshAllMutation.isPending}
+                onClick={() => refreshAllMutation.mutate()}
               >
                 重新探测
               </Button>
@@ -992,6 +1006,28 @@ export function MachinesPage() {
           action={
             <Button size="small" onClick={() => enginesQuery.refetch()}>
               重试
+            </Button>
+          }
+        />
+      ) : null}
+
+      {localEngine && localEngine.status !== "connected" ? (
+        <Alert
+          type="warning"
+          showIcon
+          style={{ marginBottom: 12 }}
+          message="本机 ADB server 不可达"
+          description="请在本机执行 adb start-server，或到「平台设置 → 环境自检」查看详情。"
+          action={
+            <Button
+              size="small"
+              loading={
+                testMutation.isPending &&
+                testMutation.variables === localEngine.id
+              }
+              onClick={() => testMutation.mutate(localEngine.id)}
+            >
+              重试本机
             </Button>
           }
         />

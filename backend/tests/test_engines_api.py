@@ -242,6 +242,42 @@ def test_engine_info_reports_stored_ssh_password_without_echoing_it():
     assert info.has_ssh_password is True
     assert "top-secret" not in info.model_dump_json()
 
+def test_refresh_all_machines_probes_every_machine(client, monkeypatch):
+    resolver = get_transport_resolver()
+    remote = FakeTransport(endpoint="192.168.114.130:12345", devices=[], tree={})
+    resolver._remote_override = lambda _host, _port: remote
+
+    client.post(
+        "/api/v1/engines",
+        json={"name": "另一台", "host": "192.168.114.130", "port": 12345, "kind": "remote"},
+    )
+
+    probed = {"local": 0, "remote": 0}
+    local_transport = client.transport
+    local_list = local_transport.list_devices
+    remote_list = remote.list_devices
+
+    async def count_local():
+        probed["local"] += 1
+        return await local_list()
+
+    async def count_remote():
+        probed["remote"] += 1
+        return await remote_list()
+
+    monkeypatch.setattr(local_transport, "list_devices", count_local)
+    monkeypatch.setattr(remote, "list_devices", count_remote)
+
+    response = client.post("/api/v1/engines/refresh")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["code"] == 200
+    assert body["message"] == "全部机器重新探测完成"
+    assert probed == {"local": 1, "remote": 1}
+    assert len(body["data"]) == 2
+    assert all(row["status"] == "connected" for row in body["data"])
+
+
 def test_scoped_refresh_only_probes_that_machine(client, monkeypatch):
     """展开一台机器时只探测这台机器。
 

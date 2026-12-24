@@ -35,6 +35,26 @@ async def list_engines(
     return BaseResponse.success(payload)
 
 
+@router.post(
+    "/refresh",
+    response_model=BaseResponse[list[EngineInfo]],
+    summary="重新探测所有机器",
+)
+async def refresh_engines(
+    db: AsyncSession = Depends(get_session),
+    resolver: TransportResolver = Depends(get_transport_resolver),
+) -> BaseResponse[list[EngineInfo]]:
+    """Probe every registered machine and return the refreshed rows."""
+    from app.api.routes.devices import _sync_all_machines
+    from app.db.session import async_session_maker
+
+    await _sync_all_machines(db, resolver)
+    async with async_session_maker() as session:
+        engines = await DeviceRegistry(session).list_engines()
+        payload = [EngineInfo.model_validate(engine) for engine in engines]
+    return BaseResponse.success(payload, message="全部机器重新探测完成")
+
+
 @router.post("", response_model=BaseResponse[EngineInfo], summary="新增机器")
 async def create_engine(
     payload: EngineCreate,

@@ -421,14 +421,14 @@ cd frontend && npm install && cd ..
 
 | 步骤 | 内容 | 通过标准 |
 |---|---|---|
-| 1 | 后端单元 + 集成测试（含 agent、认证、设备标识、文件操作、root 切换、连接池、缓冲读、机器探测状态） | 210 passed |
+| 1 | 后端单元 + 集成测试（含 agent、认证、设备标识、文件操作、root 切换、连接池、缓冲读、机器探测状态） | 212 passed |
 | 2 | 后端端到端（TestClient） | 全部通过 |
 | 3 | 后端端到端（真实 uvicorn + 真实 HTTP） | 全部通过 |
 | 4 | 前端类型检查 + 生产构建 | `tsc -b` + `vite build` 通过 |
 | 5 | **真实浏览器逐页渲染检查（5 页）** | 全部断言 PASS（CI 的 `render-check` job 也会跑） |
 | 6 | **文件浏览交互检查**（路径直达 / 面包屑 / 越权提示） | 19 项断言全 PASS |
 
-前端另有单元测试：`cd frontend && npm test`（vitest + happy-dom，59 用例：
+前端另有单元测试：`cd frontend && npm test`（vitest + happy-dom，65 用例：
 格式化工具 / 地址解析 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary /
 表格高度扣除 hook / 界面风格与主题 / 来源列组件 / 机器、设备与文件选择页的关键交互）。
 

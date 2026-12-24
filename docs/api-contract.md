@@ -120,6 +120,15 @@ GET /api/v1/devices/{uid}/files/download?path=/sdcard/a.bin&token=<token>
 `device_count` 是该机器上已注册的设备数；机器 `status != "connected"`（探测失败/离线）时
 该数字是**最后一次成功探测**的历史值——前端据此显示「上次探到设备 N 台」并加橙色角标。
 
+### `POST /api/v1/engines/refresh`
+
+重新探测所有已登记机器：并发同步每台机器的设备清单、更新在线/离线状态与设备数，
+并按平台设置执行自动 root，返回刷新后的机器列表。
+
+```json
+{ "code": 200, "message": "全部机器重新探测完成", "data": [ /* 同 GET /api/v1/engines */ ] }
+```
+
 ### `POST /api/v1/engines`
 
 请求体：

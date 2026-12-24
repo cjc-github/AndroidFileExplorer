@@ -1,11 +1,11 @@
 # 功能点实现清单
 
 > 以真机验证与自动化测试为勾选依据。每个 ✓ 都有对应的验证记录：
-> 真机（192.168.114.130 / emulator-5554）、`pytest`（210 passed）、前端 `vitest`（59 passed）
+> 真机（192.168.114.130 / emulator-5554）、`pytest`（212 passed）、前端 `vitest`（65 passed）
 > 或门禁（`scripts/verify.sh` 六步全绿）。
 > 未勾选项为已知的待实现功能，按优先级排列。
 
-最后更新：2026-12-23 · 启动脚本端口参数/占用提示与前端代理联动（check-env / start.sh 实测）；后端 pytest 210 passed / 前端 vitest 59 passed / 渲染门禁沿用上轮记录
+最后更新：2026-12-24 · 修复远程机器「重新探测」并补齐本机 ADB 告警/刷新错误提示（pytest / vitest 实测）；后端 pytest 212 passed / 前端 vitest 65 passed / 渲染门禁沿用上轮记录
 
 ---
 
@@ -144,8 +144,8 @@
 
 ## 六、质量保障
 
-- [x] 后端单元 + 集成测试（210 passed，30 个测试文件）
-- [x] 前端单元测试（vitest + happy-dom，59 用例：格式化工具 / 地址解析 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook / 界面风格与主题 / 来源列组件 / MachinesPage 分页复制删除恢复 / DevicesPage 与文件选择页列展示）
+- [x] 后端单元 + 集成测试（212 passed，30 个测试文件）
+- [x] 前端单元测试（vitest + happy-dom，65 用例：格式化工具 / 地址解析 / 相对时间与时区 / 请求层错误提取 / `?token=` 引导 / ErrorBoundary / 表格高度扣除 hook / 界面风格与主题 / 来源列组件 / MachinesPage 分页复制删除恢复 / DevicesPage 与文件选择页列展示）
 - [x] 机器状态不再谎报「已连接」：探测失败统一抛异常标 `error`（`list_devices` 不再吞错返回空列表；机器先写入连接缓存，失败也保留，不回落到本机传输），设备数显示历史值并加橙色角标说明
 - [x] 时区修复：服务器时间戳按 UTC 解析（`parseServerDate` / `formatServerTime`），不再整体偏移 8 小时；设备侧文件时间保持设备本地时间
 - [x] 机器弹窗连接方式改为卡片选择（agent / SSH 双卡片），登记后锁定不可切换；本机地址与端口固定不可改
@@ -159,6 +159,8 @@
 - [x] 本地环境预检脚本（`scripts/check-env.sh`，Python / 依赖 / node / adb）
 - [x] `start.sh` / `dev.sh` 启动前自动做环境预检，并固定使用 `backend/.venv`（隔离 `PYTHONPATH` / `PYTHONHOME`，不污染系统 Python 环境）
 - [x] `start.sh` 支持 `--backend` / `--frontend` 自定义端口；端口被占用时提示替代端口与启动命令，前端 `/api` 代理自动跟随后端端口
+- [x] 远程机器页「重新探测」并发探测全部机器（`POST /api/v1/engines/refresh`）；本机 ADB server 不可达时给出 `adb start-server` 告警与重试入口
+- [x] 单机设备面板刷新请求失败时显示错误提示，不再静默失败
 - [x] 后端运行数据默认存放在 `backend/data/`；后台启动日志与 PID 按服务分目录存放：`backend/logs/`、`frontend/logs/`
 - [x] `install-agent.sh` / `deploy_agent.py` 部署前检查远端 `python3`(≥3.10) 与 `adb`
 - [x] 六步门禁一键跑完（`scripts/verify.sh`）
