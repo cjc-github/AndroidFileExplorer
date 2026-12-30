@@ -77,8 +77,36 @@ if errorlevel 1 (
   goto :FINISH
 )
 
+if "%BPORT%"=="%FPORT%" (
+  echo [error] 前后端端口不能相同: %BPORT%
+  echo        例如: set SERVER_PORT=8011 ^&^& set FRONTEND_PORT=10013 ^&^& scripts\start.bat
+  set "CODE=1"
+  goto :FINISH
+)
+
 rem ---- 先停旧的，避免端口占用 ----
 call :STOP_SERVICES
+
+rem ---- 端口预检：被占用时直接退出并给出换端口命令 ----
+call :PORT_IN_USE %BPORT%
+set "BUSY_B=%PORT_IN_USE%"
+call :PORT_IN_USE %FPORT%
+set "BUSY_F=%PORT_IN_USE%"
+if "%BUSY_B%"=="0" if "%BUSY_F%"=="0" goto :PORTS_OK
+set "SUG_B=%BPORT%"
+set "SUG_F=%FPORT%"
+if "%BUSY_B%"=="1" call :NEXT_PORT %BPORT% %FPORT%
+if "%BUSY_B%"=="1" set "SUG_B=%FREEPORT%"
+if "%BUSY_F%"=="1" call :NEXT_PORT %FPORT% %SUG_B%
+if "%BUSY_F%"=="1" set "SUG_F=%FREEPORT%"
+echo [error] 端口已被占用，无法启动。
+echo         请更换端口后重试，例如：
+echo         set SERVER_PORT=%SUG_B% ^&^& set FRONTEND_PORT=%SUG_F% ^&^& scripts\start.bat
+if "%BUSY_B%"=="1" echo         查看端口占用: netstat -ano ^| findstr :%BPORT%
+if "%BUSY_F%"=="1" echo         查看端口占用: netstat -ano ^| findstr :%FPORT%
+set "CODE=1"
+goto :FINISH
+:PORTS_OK
 
 rem ---- 后端 ----
 echo [afe] 启动后端 :%BPORT% (bind %HOST%)
@@ -109,7 +137,7 @@ if not exist "%ROOT%\frontend\node_modules" (
 >"%TEMP%\afe-run-frontend.bat" echo @echo off
 >>"%TEMP%\afe-run-frontend.bat" echo set "AFE_BACKEND_PORT=%BPORT%"
 >>"%TEMP%\afe-run-frontend.bat" echo cd /d "%ROOT%\frontend"
->>"%TEMP%\afe-run-frontend.bat" echo call npm run dev -- --port %FPORT% --host %HOST% 1^>^> "%FRONTEND_LOGDIR%\frontend.log" 2^>^> "%FRONTEND_LOGDIR%\frontend.err.log"
+>>"%TEMP%\afe-run-frontend.bat" echo call npm run dev -- --port %FPORT% --host %HOST% --strictPort 1^>^> "%FRONTEND_LOGDIR%\frontend.log" 2^>^> "%FRONTEND_LOGDIR%\frontend.err.log"
 start "AFE-Frontend" /min cmd /c "%TEMP%\afe-run-frontend.bat"
 
 rem ---- 等待端口就绪 ----
@@ -251,6 +279,27 @@ for /f "tokens=2 delims=," %%I in ('tasklist /FI "PID eq %~1" /FO CSV /NH 2^>nul
   if "%%~I"=="%~1" set "PIDALIVE=1"
 )
 goto :eof
+
+:PORT_IN_USE
+set "PORT_IN_USE=0"
+"%PY%" -c "import socket,sys; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1); s.bind(('127.0.0.1', int(sys.argv[1])))" %~1 >nul 2>&1
+if errorlevel 1 set "PORT_IN_USE=1"
+goto :eof
+
+:NEXT_PORT
+set "FREEPORT=%~1"
+set /a NP_CAND=%~1+1
+:NEXT_PORT_LOOP
+if %NP_CAND% GTR 65535 goto :eof
+if %NP_CAND% EQU %~2 (
+  set /a NP_CAND+=1
+  goto :NEXT_PORT_LOOP
+)
+call :PORT_IN_USE %NP_CAND%
+if "%PORT_IN_USE%"=="0" set "FREEPORT=%NP_CAND%"
+if "%PORT_IN_USE%"=="0" goto :eof
+set /a NP_CAND+=1
+goto :NEXT_PORT_LOOP
 
 :IS_LISTENING
 set "LISTENING=0"

@@ -116,7 +116,31 @@ activate_venv() {
 }
 
 port_in_use() {
-  local port="$1"
+  local port="$1" probe=""
+  if [[ -x "${VENV_PY}" ]]; then
+    probe="${VENV_PY}"
+  elif command -v python3 >/dev/null 2>&1; then
+    probe="python3"
+  elif command -v python >/dev/null 2>&1; then
+    probe="python"
+  fi
+  if [[ -n "${probe}" ]]; then
+    "${probe}" - "${port}" <<'PY'
+import socket
+import sys
+
+sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+try:
+    sock.bind(("127.0.0.1", int(sys.argv[1])))
+except OSError:
+    raise SystemExit(0)
+finally:
+    sock.close()
+raise SystemExit(1)
+PY
+    return $?
+  fi
   (exec 3<>"/dev/tcp/127.0.0.1/${port}") 2>/dev/null
 }
 
@@ -168,6 +192,11 @@ ensure_ports_available() {
   echo "[error] 端口被占用: ${conflicts[*]}" >&2
   echo "        请关闭占用端口的进程，或改用其他端口启动，例如：" >&2
   echo "        $0 --frontend ${hint_frontend} --backend ${hint_backend}" >&2
+  for port in "${BACKEND_PORT}" "${FRONTEND_PORT}"; do
+    if port_in_use "${port}"; then
+      echo "        查看端口占用: ss -ltnp | grep :${port}  或  lsof -iTCP:${port} -sTCP:LISTEN" >&2
+    fi
+  done
   return 1
 }
 
@@ -218,7 +247,7 @@ fi
   export NVM_DIR="${HOME}/.nvm"
   # shellcheck disable=SC1091
   [[ -s "${NVM_DIR}/nvm.sh" ]] && source "${NVM_DIR}/nvm.sh" && nvm use 22 >/dev/null 2>&1
-  AFE_BACKEND_PORT="${BACKEND_PORT}" nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" \
+  AFE_BACKEND_PORT="${BACKEND_PORT}" nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" --strictPort \
     > "${FRONTEND_LOG_DIR}/frontend.log" 2>&1 &
   echo $! > "${FRONTEND_LOG_DIR}/frontend.pid"
 )
