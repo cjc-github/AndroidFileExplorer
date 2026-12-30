@@ -27,10 +27,10 @@ Android 设备文件资源 / 文件管理能力：**远程机器连接配置**�
 表格高度自适应视口（表头固定、分页与表格底边不被裁切），平台设置页滚动时卡片标题栏吸在顶部。
 
 ```bash
-./scripts/start.sh                                          # 后台启动，日志在 backend/logs/ 与 frontend/logs/
+./scripts/start.sh                                          # 前台启动，日志在 backend/logs/ 与 frontend/logs/，终端只打印前后端地址
 ./scripts/start.sh --backend 18010 --frontend 11012         # 自定义前后端端口
 ./scripts/start.sh stop                                     # 停止
-./scripts/dev.sh                                            # 前台启动（Ctrl+C 退出）
+./scripts/dev.sh                                            # 开发模式前台启动（Ctrl+C 退出）
 ```
 
 端口被占用时，`start.sh` 会提示可用的替代端口与对应启动命令。
@@ -369,7 +369,7 @@ AndroidFileExplorer/
 ├── .github/workflows/ci.yml  CI（后端测试 + 前端 vitest/tsc/build）
 └── scripts/
     ├── check-env.sh        本地环境检查（Python / 依赖 / node / adb）
-    ├── start.sh            后台启动 / 停止
+    ├── start.sh            前台启动 / 停止
     ├── dev.sh              前台启动
     ├── verify.sh           完整验证门禁（6 步）
     ├── render-check.sh     真实浏览器逐页渲染检查

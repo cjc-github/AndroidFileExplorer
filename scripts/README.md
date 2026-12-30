@@ -7,14 +7,14 @@
 | 脚本 | 用途 |
 | --- | --- |
 | `check-env.sh` / `check-env.bat` | 检查 Python、后端依赖、Node、adb 与数据目录 |
-| `start.sh` / `start.bat` | 后台启动前后端（`start.sh --backend <port> --frontend <port>` 可改端口，`start.sh stop` / `stop.bat` 停止） |
+| `start.sh` / `start.bat` | 启动前后端（`start.sh` 前台运行且终端只打印前后端地址；`--backend <port> --frontend <port>` 可改端口，`start.sh stop` / `stop.bat` 停止） |
 | `stop.bat` | Windows 停止脚本 |
-| `dev.sh` / `dev.bat` | 前台启动（可只起 backend / frontend） |
+| `dev.sh` / `dev.bat` | 开发模式启动（可只起 backend / frontend） |
 | `setup.bat` | Windows 首次安装依赖 |
 
 Unix 启动/验证脚本固定使用 `backend/.venv/bin/python`，并在子进程中隔离
 `PYTHONPATH` / `PYTHONHOME` 等变量，不修改调用方 shell 的系统环境。
-后端运行数据默认位于 `backend/data/`；后台启动的日志与 PID 文件按服务分别写入
+后端运行数据默认位于 `backend/data/`；启动日志与 PID 文件按服务分别写入
 `backend/logs/` 与 `frontend/logs/`。
 
 ## 远程机器与 agent

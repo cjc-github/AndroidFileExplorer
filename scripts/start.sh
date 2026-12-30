@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start both services in the background and wait until they answer.
+# Start both services in the foreground and wait until they answer.
 #
 #   ./scripts/start.sh                                   # backend :8010 + frontend :10012
 #   ./scripts/start.sh --backend 18010 --frontend 11012  # use other ports
@@ -22,7 +22,7 @@ usage() {
   cat <<EOF
 用法: $0 [start|stop] [--backend <port>] [--frontend <port>]
 
-  start              后台启动前后端（默认）
+  start              前台启动前后端（默认）
   stop               停止前后端
   --backend <port>   后端端口（默认 8010，也可用环境变量 SERVER_PORT）
   --frontend <port>  前端端口（默认 10012，也可用环境变量 FRONTEND_PORT）
@@ -214,7 +214,9 @@ stop_services() {
   pkill -f "${ROOT_DIR}/backend/.venv/bin/python -m app.main" 2>/dev/null || true
   pkill -f "${ROOT_DIR}/frontend/node_modules/.bin/vite" 2>/dev/null || true
   sleep 1
-  echo "[stop] 服务已停止"
+  if [[ "${ACTION}" == "stop" ]]; then
+    echo "[stop] 服务已停止"
+  fi
 }
 
 if [[ "${ACTION}" == "stop" ]]; then
@@ -222,7 +224,8 @@ if [[ "${ACTION}" == "stop" ]]; then
   exit 0
 fi
 
-if ! bash "${ROOT_DIR}/scripts/check-env.sh"; then
+if ! bash "${ROOT_DIR}/scripts/check-env.sh" > "${BACKEND_LOG_DIR}/check-env.log" 2>&1; then
+  echo "[error] 环境自检未通过，日志：${BACKEND_LOG_DIR}/check-env.log" >&2
   exit 1
 fi
 
@@ -232,29 +235,50 @@ if ! ensure_ports_available; then
   exit 1
 fi
 
+BACKEND_PID=""
+FRONTEND_PID=""
+cleanup_services() {
+  trap - EXIT INT TERM
+  local pid
+  for pid in "${FRONTEND_PID:-}" "${BACKEND_PID:-}"; do
+    if [[ -n "${pid}" ]] && kill -0 "${pid}" 2>/dev/null; then
+      pkill -TERM -P "${pid}" 2>/dev/null || true
+      kill "${pid}" 2>/dev/null || true
+    fi
+  done
+  rm -f "${BACKEND_LOG_DIR}/backend.pid" "${FRONTEND_LOG_DIR}/frontend.pid"
+  wait 2>/dev/null || true
+}
+trap cleanup_services EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 # --- backend -------------------------------------------------------------
 (
   cd "${ROOT_DIR}/backend"
   activate_venv
-  SERVER_HOST="${BIND_HOST}" SERVER_PORT="${BACKEND_PORT}" \
-    nohup "${VENV_PY}" -m app.main > "${BACKEND_LOG_DIR}/backend.log" 2>&1 &
-  echo $! > "${BACKEND_LOG_DIR}/backend.pid"
-)
+  SERVER_HOST="${BIND_HOST}" SERVER_PORT="${BACKEND_PORT}" exec "${VENV_PY}" -m app.main
+) > "${BACKEND_LOG_DIR}/backend.log" 2>&1 &
+BACKEND_PID=$!
+echo "${BACKEND_PID}" > "${BACKEND_LOG_DIR}/backend.pid"
 
 # --- frontend ------------------------------------------------------------
 (
   cd "${ROOT_DIR}/frontend"
   export NVM_DIR="${HOME}/.nvm"
   # shellcheck disable=SC1091
-  [[ -s "${NVM_DIR}/nvm.sh" ]] && source "${NVM_DIR}/nvm.sh" && nvm use 22 >/dev/null 2>&1
-  AFE_BACKEND_PORT="${BACKEND_PORT}" nohup npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" --strictPort \
-    > "${FRONTEND_LOG_DIR}/frontend.log" 2>&1 &
-  echo $! > "${FRONTEND_LOG_DIR}/frontend.pid"
-)
+  [[ -s "${NVM_DIR}/nvm.sh" ]] && source "${NVM_DIR}/nvm.sh" && nvm use 22 >/dev/null 2>&1 || true
+  AFE_BACKEND_PORT="${BACKEND_PORT}" exec npm run dev -- --port "${FRONTEND_PORT}" --host "${BIND_HOST}" --strictPort
+) > "${FRONTEND_LOG_DIR}/frontend.log" 2>&1 &
+FRONTEND_PID=$!
+echo "${FRONTEND_PID}" > "${FRONTEND_LOG_DIR}/frontend.pid"
 
 wait_for_port() {
-  local port="$1" tries=60
+  local port="$1" pid="$2" tries=120
   while (( tries-- > 0 )); do
+    if ! kill -0 "${pid}" 2>/dev/null; then
+      return 1
+    fi
     if port_in_use "${port}"; then
       return 0
     fi
@@ -263,20 +287,21 @@ wait_for_port() {
   return 1
 }
 
-if wait_for_port "${BACKEND_PORT}"; then
-  echo "[backend] http://${BIND_HOST}:${BACKEND_PORT}  (pid $(cat "${BACKEND_LOG_DIR}/backend.pid"))"
-else
-  echo "[error] 后端未能在 ${BACKEND_PORT} 端口启动，日志：" >&2
-  tail -30 "${BACKEND_LOG_DIR}/backend.log" >&2 || true
+if ! wait_for_port "${BACKEND_PORT}" "${BACKEND_PID}"; then
+  echo "[error] 后端未能在 ${BACKEND_PORT} 端口启动，日志：${BACKEND_LOG_DIR}/backend.log" >&2
   exit 1
 fi
 
-if wait_for_port "${FRONTEND_PORT}"; then
-  echo "[frontend] http://${BIND_HOST}:${FRONTEND_PORT}  (pid $(cat "${FRONTEND_LOG_DIR}/frontend.pid"))"
-else
-  echo "[error] 前端未能在 ${FRONTEND_PORT} 端口启动，日志：" >&2
-  tail -30 "${FRONTEND_LOG_DIR}/frontend.log" >&2 || true
+if ! wait_for_port "${FRONTEND_PORT}" "${FRONTEND_PID}"; then
+  echo "[error] 前端未能在 ${FRONTEND_PORT} 端口启动，日志：${FRONTEND_LOG_DIR}/frontend.log" >&2
   exit 1
 fi
 
-echo "[logs] backend: ${BACKEND_LOG_DIR}  frontend: ${FRONTEND_LOG_DIR}"
+DISPLAY_HOST="${BIND_HOST}"
+if [[ -z "${DISPLAY_HOST}" || "${DISPLAY_HOST}" == "0.0.0.0" ]]; then
+  DISPLAY_HOST="127.0.0.1"
+fi
+printf '页面地址: http://%s:%s/\n' "${DISPLAY_HOST}" "${FRONTEND_PORT}"
+printf '后端接口: http://%s:%s/docs\n' "${DISPLAY_HOST}" "${BACKEND_PORT}"
+
+wait -n "${BACKEND_PID}" "${FRONTEND_PID}"
